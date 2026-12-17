@@ -179,7 +179,7 @@ export default function SurveyPage() {
     <div className="survey-shell" onKeyDown={onKeyDown}>
       <header className="survey-top">
         <a href="https://instill.ai" target="_blank" rel="noreferrer" aria-label="Instill website"><Logo inverted /></a>
-        <span className="survey-top-title">{config?.title || 'Alight Pilot Experience Survey'}</span>
+        <span className="survey-top-title">Experience survey</span>
       </header>
       {phase === 'questions' && (
         <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label="Survey progress">
