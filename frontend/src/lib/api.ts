@@ -29,7 +29,12 @@ export async function apiCall<T>(action: string, payload?: unknown, opts: { toke
         redirect: 'follow',
         signal: opts.signal
       });
-      if (!res.ok) throw new ApiError('NETWORK', `The server responded with ${res.status}.`, true);
+      if (!res.ok) {
+        if ((res.status === 404 || res.status === 405) && API_URL.startsWith('/')) {
+          throw new ApiError('NOT_CONFIGURED', 'The survey API URL is not configured. Set VITE_API_URL to your Apps Script /exec URL and rebuild, or run `npm run dev`.');
+        }
+        throw new ApiError('NETWORK', `The server responded with ${res.status}.`, res.status >= 500);
+      }
       let json: { ok: boolean; data?: T; error?: { code: string; message: string; retryable?: boolean } };
       try {
         json = await res.json();
