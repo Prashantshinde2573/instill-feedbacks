@@ -56,7 +56,7 @@ export default function ResponsesPage() {
     if (sortKey === k) setSortDir(sortDir === 'asc' ? 'desc' : 'asc');
     else { setSortKey(k); setSortDir(k === 'submittedAt' ? 'desc' : 'asc'); }
   };
-  const SortIcon = ({ k }: { k: string }) => sortKey === k ? (sortDir === 'asc' ? <IconArrowUp size={13} /> : <IconArrowDown size={13} />) : null;
+  const SortIcon = ({ k }: { k: string }) => <span className="th-sort" aria-hidden>{sortKey === k ? (sortDir === 'asc' ? <IconArrowUp size={13} /> : <IconArrowDown size={13} />) : null}</span>;
 
   const rows = data?.rows || [];
   const allOnPage = rows.length > 0 && rows.every((r) => selected.has(r.id));
@@ -123,9 +123,9 @@ export default function ResponsesPage() {
             <thead>
               <tr>
                 <th className="sticky-col col-check"><input type="checkbox" aria-label="Select all on this page" checked={allOnPage} onChange={toggleAll} /></th>
-                <th className="sticky-col col-resp"><button className="th-btn" onClick={() => sortBy('name')}>Respondent <SortIcon k="name" /></button></th>
-                <th className="col-country"><button className="th-btn" onClick={() => sortBy('country')}>Country <SortIcon k="country" /></button></th>
-                <th className="col-time"><button className="th-btn" onClick={() => sortBy('submittedAt')}><IconClock size={14} /> Response time <SortIcon k="submittedAt" /></button></th>
+                <th className="sticky-col col-resp"><button className="th-btn" onClick={() => sortBy('name')}><span className="th-label">Respondent</span><SortIcon k="name" /></button></th>
+                <th className="col-country"><button className="th-btn" onClick={() => sortBy('country')}><span className="th-label">Country</span><SortIcon k="country" /></button></th>
+                <th className="col-time"><button className="th-btn" onClick={() => sortBy('submittedAt')}><span className="th-label"><IconClock size={14} /> Response time</span><SortIcon k="submittedAt" /></button></th>
                 <th className="col-status">Submission status</th>
                 {QUESTIONS.map((qq) => (
                   <th key={qq.id} className={qq.type === 'text' ? 'col-text' : 'col-q'}>

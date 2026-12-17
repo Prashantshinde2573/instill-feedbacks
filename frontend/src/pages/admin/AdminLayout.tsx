@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, Suspense, useContext, useEffect, useRef, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { useAdminData } from '../../lib/useAdminData';
@@ -38,11 +38,18 @@ export default function AdminLayout() {
   const counts = useAdminData<ResponsesPage>('admin.responses', { page: 1, pageSize: 1 }, refreshKey);
 
   useEffect(() => setDrawerOpen(false), [loc.pathname]);
+  // Preload every tab's code so switching tabs is instant and never blanks the page.
+  useEffect(() => {
+    void import('./OverviewPage'); void import('./ResponsesPage'); void import('./SummaryPage');
+    void import('./PerformancePage'); void import('./SettingsPage');
+  }, []);
   useEffect(() => {
     if (!menuOpen) return;
     const h = (e: MouseEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false); };
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
     document.addEventListener('mousedown', h);
-    return () => document.removeEventListener('mousedown', h);
+    document.addEventListener('keydown', k);
+    return () => { document.removeEventListener('mousedown', h); document.removeEventListener('keydown', k); };
   }, [menuOpen]);
   useEffect(() => {
     if (!drawerOpen) return;
@@ -137,7 +144,9 @@ export default function AdminLayout() {
 
       <main className="admin-content container">
         <RefreshContext.Provider value={refreshKey}>
-          <Outlet />
+          <Suspense fallback={<div className="full-center" style={{ minHeight: 240 }}><Spinner /></div>}>
+            <Outlet />
+          </Suspense>
         </RefreshContext.Provider>
       </main>
     </div>

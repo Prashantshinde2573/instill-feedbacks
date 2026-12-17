@@ -34,7 +34,9 @@ function clearStored() {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(() => readStored());
-  const [checking, setChecking] = useState<boolean>(() => !!readStored());
+  // Optimistic: a stored, unexpired token shows the dashboard immediately; it is re-validated in the
+  // background and the user is signed out only if the server rejects it.
+  const [checking] = useState<boolean>(false);
   const cache = useRef(new Map<string, { at: number; promise: Promise<unknown> }>());
 
   const drop = useCallback(() => {
@@ -46,10 +48,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Validate a stored token with the backend once on load.
   useEffect(() => {
     const s = readStored();
-    if (!s) { setChecking(false); return; }
+    if (!s) return;
     apiCall('admin.session', {}, { token: s.token, retries: 1 })
-      .catch((e) => { if (e instanceof ApiError && e.code === 'UNAUTHORIZED') drop(); })
-      .finally(() => setChecking(false));
+      .catch((e) => { if (e instanceof ApiError && e.code === 'UNAUTHORIZED') drop(); });
   }, [drop]);
 
   // Expire the session client-side at its expiry time (the server enforces it too).

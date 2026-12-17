@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CHOICE_QUESTIONS, type QuestionId } from '../survey/questions';
 import type { DateRange, Filters } from '../lib/types';
 import { toISODate } from '../lib/format';
@@ -27,6 +27,20 @@ function presetRange(p: string): DateRange {
   }
 }
 
+/** Keeps an open popover inside the viewport (shifts it left if it would overflow the right edge). */
+function useKeepInView(open: boolean) {
+  const popRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = popRef.current;
+    if (!open || !el || window.innerWidth <= 640) return;
+    el.style.left = '0px';
+    const r = el.getBoundingClientRect();
+    const overflow = r.right - (window.innerWidth - 16);
+    if (overflow > 0) el.style.left = `${-Math.min(overflow, r.left - 16)}px`;
+  }, [open]);
+  return popRef;
+}
+
 function usePopover() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -43,6 +57,7 @@ function usePopover() {
 
 export function DateRangeFilter({ value, onChange }: { value: DateRange; onChange: (r: DateRange) => void }) {
   const { open, setOpen, ref } = usePopover();
+  const popRef = useKeepInView(open);
   const [from, setFrom] = useState(value.from);
   const [to, setTo] = useState(value.to);
   useEffect(() => { setFrom(value.from); setTo(value.to); }, [value]);
@@ -55,7 +70,7 @@ export function DateRangeFilter({ value, onChange }: { value: DateRange; onChang
         <IconCalendar /> <span>{label}</span> <IconChevronDown size={14} />
       </button>
       {open && (
-        <div className="popover" role="dialog" aria-label="Date range">
+        <div className="popover" role="dialog" aria-label="Date range" ref={popRef}>
           <div className="preset-list">
             {PRESETS.filter((p) => p.value !== 'custom').map((p) => (
               <button key={p.value} className={value.preset === p.value ? 'active' : ''} onClick={() => { onChange(presetRange(p.value)); setOpen(false); }}>{p.label}</button>
@@ -78,6 +93,7 @@ export function DateRangeFilter({ value, onChange }: { value: DateRange; onChang
 
 export function QuestionFilters({ value, onChange }: { value: Filters; onChange: (f: Filters) => void }) {
   const { open, setOpen, ref } = usePopover();
+  const popRef = useKeepInView(open);
   const [active, setActive] = useState<QuestionId>('q1');
   const count = Object.values(value).reduce((n, v) => n + (v?.length ? 1 : 0), 0);
   const q = CHOICE_QUESTIONS.find((x) => x.id === active)!;
@@ -92,7 +108,7 @@ export function QuestionFilters({ value, onChange }: { value: Filters; onChange:
         <IconFilter /> <span>Filters{count ? ` · ${count}` : ''}</span>
       </button>
       {open && (
-        <div className="popover popover-wide" role="dialog" aria-label="Filter by answer">
+        <div className="popover popover-wide" role="dialog" aria-label="Filter by answer" ref={popRef}>
           <div className="filter-cols">
             <ul className="filter-questions" role="listbox" aria-label="Question">
               {CHOICE_QUESTIONS.map((x) => (

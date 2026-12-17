@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './lib/auth';
 import SurveyPage from './pages/SurveyPage';
 import { Spinner } from './components/ui';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 // Admin code is split out so public respondents never download the dashboard bundle.
 const LoginPage = lazy(() => import('./pages/admin/LoginPage'));
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/" element={<SurveyPage />} />
         <Route path="/admin/*" element={
           <AuthProvider>
+            <ErrorBoundary>
             <Suspense fallback={<Loading />}>
               <Routes>
                 <Route path="login" element={<LoginPage />} />
@@ -36,6 +38,7 @@ export default function App() {
                 </Route>
               </Routes>
             </Suspense>
+            </ErrorBoundary>
           </AuthProvider>
         } />
         <Route path="*" element={<Navigate to="/" replace />} />
