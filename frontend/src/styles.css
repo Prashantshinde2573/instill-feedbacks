@@ -167,7 +167,8 @@ select option { background: #1a1a1d; color: var(--text); }
 .survey-shell { min-height: 100vh; display: flex; flex-direction: column; }
 .survey-top { height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 clamp(16px, 4vw, 40px); border-bottom: 1px solid var(--line); background: rgba(11, 11, 12, 0.6); backdrop-filter: blur(10px); }
 .survey-top a { display: inline-flex; text-decoration: none; }
-.survey-top-title { font-size: 13.5px; color: var(--text-2); padding-left: 14px; border-left: 1px solid var(--line-2); }
+/* The logo's swoosh sits above the wordmark, so nudge the title down to line up with "instill". */
+.survey-top-title { font-size: 14px; line-height: 20px; color: var(--text-2); padding-left: 14px; border-left: 1px solid var(--line-2); margin-top: 7px; }
 .progress { height: 2px; background: rgba(255, 255, 255, 0.06); position: sticky; top: 0; z-index: 5; }
 .progress-fill { height: 100%; background: linear-gradient(90deg, var(--tab-line), #8fb2ff); transition: width 0.4s var(--ease); }
 .survey-main { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: clamp(24px, 6vh, 64px) 16px 32px; }
@@ -189,6 +190,8 @@ select option { background: #1a1a1d; color: var(--text); }
 .intro-card .btn { margin-top: 8px; }
 .privacy-note { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--r-lg); background: rgba(91, 143, 242, 0.08); border: 1px solid rgba(91, 143, 242, 0.22); color: #c9d7f7; font-size: 13.5px; width: 100%; }
 .privacy-note svg { flex-shrink: 0; margin-top: 2px; color: var(--accent-ink); }
+.step .privacy-note { margin: 4px 0 30px; }
+.step-heading + .privacy-note { margin-top: 0; }
 
 .step { animation-duration: 0.32s; animation-timing-function: var(--ease); animation-fill-mode: both; }
 .step-fwd { animation-name: in-fwd; }
