@@ -5,10 +5,10 @@ import type { ReactNode } from 'react';
 import { formatShortDate } from '../lib/format';
 
 /** Validated categorical palette (Instill blue first). Fixed order — never cycled. */
-export const SERIES = { views: '#2961F6', starts: '#F47230', submissions: '#00B894' } as const;
+export const SERIES = { views: '#5B8FF2', starts: '#E76624', submissions: '#00A888' } as const; // validated for the dark surface
 export const SERIES_LABEL: Record<string, string> = { views: 'Views', starts: 'Starts', submissions: 'Submissions' };
-const AXIS = { stroke: '#8C8A87', fontSize: 12, fontFamily: 'Inter Tight, sans-serif' };
-const GRID = '#ECEAE7';
+const AXIS = { fill: '#8a8a90', fontSize: 12, fontFamily: 'Inter Tight, sans-serif' };
+const GRID = 'rgba(255,255,255,0.06)';
 
 function TooltipBox({ title, rows }: { title: ReactNode; rows: { color?: string; label: string; value: ReactNode }[] }) {
   return (
@@ -44,7 +44,7 @@ function WrappedTick({ x, y, payload, width, visibleTicksCount }: { x?: number; 
     <g transform={`translate(${x},${y})`}>
       <title>{payload?.value}</title>
       {shown.map((l, i) => (
-        <text key={i} x={0} y={14 + i * 15} textAnchor="middle" fill="#55524F" fontSize={12} fontFamily="Inter Tight, sans-serif">{l}</text>
+        <text key={i} x={0} y={14 + i * 15} textAnchor="middle" fill="#a1a1a6" fontSize={12} fontFamily="Inter Tight, sans-serif">{l}</text>
       ))}
     </g>
   );
@@ -57,9 +57,9 @@ export function DistributionBars({ data, mode, height = 300 }: { data: DistPoint
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 22, right: 8, left: -12, bottom: 0 }} barCategoryGap="18%">
         <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis dataKey="label" interval={0} height={56} tickLine={false} axisLine={{ stroke: '#D9D6D2' }} tick={(p) => <WrappedTick {...p} />} />
+        <XAxis dataKey="label" interval={0} height={56} tickLine={false} axisLine={{ stroke: 'rgba(255,255,255,0.12)' }} tick={(p) => <WrappedTick {...p} />} />
         <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} domain={mode === 'pct' ? [0, 100] : [0, 'auto']} tickFormatter={(v) => (mode === 'pct' ? `${v}%` : v)} />
-        <Tooltip cursor={{ fill: 'rgba(41,97,246,0.06)' }} content={({ active, payload }) => active && payload?.length ? (
+        <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} content={({ active, payload }) => active && payload?.length ? (
           <TooltipBox title={(payload[0].payload as DistPoint).label} rows={[
             { color: SERIES.views, label: 'Responses', value: (payload[0].payload as DistPoint).count },
             { label: 'Share', value: `${(payload[0].payload as DistPoint).pct}%` }
@@ -99,14 +99,14 @@ export function FunnelTrend({ data, height = 280, keys = ['views', 'starts', 'su
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
         <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={{ stroke: '#D9D6D2' }} tickFormatter={formatShortDate} minTickGap={24} />
+        <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={{ stroke: 'rgba(255,255,255,0.12)' }} tickFormatter={formatShortDate} minTickGap={24} />
         <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} />
-        <Tooltip cursor={{ stroke: '#B9B6B2', strokeDasharray: '3 3' }} content={({ active, payload, label }) => active && payload?.length ? (
+        <Tooltip cursor={{ stroke: 'rgba(255,255,255,0.25)', strokeDasharray: '3 3' }} content={({ active, payload, label }) => active && payload?.length ? (
           <TooltipBox title={formatShortDate(String(label))} rows={payload.map((p) => ({ color: String(p.color), label: SERIES_LABEL[String(p.dataKey)], value: p.value as number }))} />
         ) : null} />
-        {keys.length > 1 && <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8 }} formatter={(v) => <span style={{ color: '#3A3836' }}>{SERIES_LABEL[v]}</span>} />}
+        {keys.length > 1 && <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8 }} formatter={(v) => <span style={{ color: '#e8e8ea' }}>{SERIES_LABEL[v]}</span>} />}
         {keys.map((k) => (
-          <Line key={k} type="monotone" dataKey={k} stroke={SERIES[k]} strokeWidth={2} dot={data.length <= 31 ? { r: 3, strokeWidth: 2, fill: '#fff' } : false} activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }} isAnimationActive={false} />
+          <Line key={k} type="monotone" dataKey={k} stroke={SERIES[k]} strokeWidth={2} dot={data.length <= 31 ? { r: 3, strokeWidth: 2, fill: '#141416' } : false} activeDot={{ r: 5, stroke: '#141416', strokeWidth: 2 }} isAnimationActive={false} />
         ))}
       </LineChart>
     </ResponsiveContainer>
@@ -119,9 +119,9 @@ export function ColumnChart({ data, xKey, yKey, xFormatter, height = 220, valueL
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barCategoryGap="22%">
         <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis dataKey={xKey} tick={AXIS} tickLine={false} axisLine={{ stroke: '#D9D6D2' }} tickFormatter={xFormatter} interval="preserveStartEnd" minTickGap={8} />
+        <XAxis dataKey={xKey} tick={AXIS} tickLine={false} axisLine={{ stroke: 'rgba(255,255,255,0.12)' }} tickFormatter={xFormatter} interval="preserveStartEnd" minTickGap={8} />
         <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} />
-        <Tooltip cursor={{ fill: 'rgba(41,97,246,0.06)' }} content={({ active, payload, label }) => active && payload?.length ? (
+        <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} content={({ active, payload, label }) => active && payload?.length ? (
           <TooltipBox title={xFormatter ? xFormatter(label as string) : String(label)} rows={[{ color: SERIES.views, label: valueLabel, value: payload[0].value as number }]} />
         ) : null} />
         <Bar dataKey={yKey} fill={SERIES.views} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
@@ -154,7 +154,7 @@ export function TrendHeatmap({ options, trend, mode }: { options: string[]; tren
                 const v = val(ti, o);
                 const a = max ? v / max : 0;
                 return (
-                  <td key={t.date} style={{ background: v ? `rgba(41,97,246,${0.08 + a * 0.82})` : undefined, color: a > 0.55 ? '#fff' : undefined }} title={`${o} · ${formatShortDate(t.date)}: ${trend[ti].counts[o] || 0}`}>
+                  <td key={t.date} style={{ background: v ? `rgba(91,143,242,${0.12 + a * 0.78})` : undefined }} title={`${o} · ${formatShortDate(t.date)}: ${trend[ti].counts[o] || 0}`}>
                     {v ? (mode === 'count' ? v : `${v}%`) : <span className="muted">·</span>}
                   </td>
                 );
@@ -163,6 +163,29 @@ export function TrendHeatmap({ options, trend, mode }: { options: string[]; tren
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** Circular score ring (Figma HPTI style): green gradient arc on a dark track. */
+export function ScoreRing({ value, label, size = 200 }: { value: number | null; label: string; size?: number }) {
+  const r = size / 2 - 10;
+  const c = 2 * Math.PI * r;
+  const pct = value == null ? 0 : Math.max(0, Math.min(100, value));
+  return (
+    <div className="ring" style={{ width: size, height: size }} role="img" aria-label={`${label}: ${value == null ? 'no data' : `${value}%`}`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <defs>
+          <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#7be3b4" />
+            <stop offset="100%" stopColor="#2f9e6b" />
+          </linearGradient>
+        </defs>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="rgba(0,0,0,0.35)" stroke="rgba(255,255,255,0.06)" strokeWidth={6} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="url(#ringGrad)" strokeWidth={6} strokeLinecap="round"
+          strokeDasharray={`${(pct / 100) * c} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} style={{ transition: 'stroke-dasharray .6s ease' }} />
+      </svg>
+      <div className="ring-value"><div><strong>{value == null ? '—' : `${Math.round(pct)}%`}</strong><span>{label}</span></div></div>
     </div>
   );
 }

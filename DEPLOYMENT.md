@@ -41,9 +41,9 @@ To use a different spreadsheet, create a blank Google Sheet and follow the same 
 
 | Tab | Purpose |
 |---|---|
-| **Survey Responses** | One row per submission: Response ID, Submission Date, Submission Time, Completion Duration (sec), Q1–Q14, Respondent Identifier (blank unless identity collection is enabled) |
+| **Survey Responses** | One row per submission: Response ID, Submission Date, Submission Time, Completion Duration (sec), Q1–Q14, Respondent Name, Respondent Email, Respondent Country |
 | **Analytics Events** | Event ID, Event Type (`FORM_VIEW`/`FORM_START`/`FORM_SUBMIT`/`FORM_ABANDON`), Timestamp (UTC ISO), Session ID, Device Type, Response ID, Additional Metadata |
-| **Survey Settings** | Survey Title, Survey Description, Survey Status, Anonymous Mode, Identity Collection Status, Public Survey Link |
+| **Survey Settings** | Survey Title, Survey Description, Survey Status, Public Survey Link |
 | **Admin Configuration** | Non-sensitive info only (schema version, timezone, display name). **No passwords.** |
 
 Running `initializeSpreadsheet` again is safe. It never deletes data.
@@ -83,7 +83,7 @@ Credentials live only in **Script Properties**. They are never stored in the she
 - Every admin action needs a token signed with `TOKEN_SECRET`. The backend checks the signature, expiry, version and revocation on **every** request.
 - The spreadsheet itself stays private. Its ID never appears in the frontend.
 
-**After you edit Code.gs later:** **Deploy → Manage deployments** → pencil icon → *Version: New version* → **Deploy**. The `/exec` URL stays the same. (Saving alone does not update a live deployment.)
+**After you edit Code.gs later** (or paste a newer version from this repo): run `initializeSpreadsheet` again if the column headers changed, then **Deploy → Manage deployments** → pencil icon → *Version: New version* → **Deploy**. The `/exec` URL stays the same. (Saving alone does not update a live deployment.)
 
 ## 6. Configure the frontend
 
@@ -166,12 +166,12 @@ After deploying, sign in → **Settings** → check the **Public survey link** (
 - Token storage: `sessionStorage` by default, `localStorage` only when "Keep me signed in" is ticked. Apps Script can't set cross-site cookies, so browser storage is the standard pattern here. React escapes all rendered text, and the app uses no `dangerouslySetInnerHTML`.
 - CORS: requests use `Content-Type: text/plain` (a "simple" request with no preflight), which Apps Script supports. Tokens travel in the POST body, never in URLs.
 - CSV export neutralises formula injection (`=`, `+`, `-`, `@` prefixes).
-- Anonymous mode (default **on**): no identity collected; identifiers hidden in tables and exports.
+- Respondent details: every respondent must give their full name, work email and country (from a fixed list) on the first step. These are visible only to the admin (dashboard + CSV).
 
 ### Duplicate-submission prevention
-- Each form session sends an idempotency key. Retries or double-clicks return the original Response ID instead of creating a new row (cached for 6 hours).
+- **One response per email address** (case-insensitive), checked on the server under a lock. A second submission with the same email gets the message "already submitted".
+- Each form session also sends an idempotency key, so retries or double-clicks return the original Response ID instead of creating a new row.
 - After a successful submit, the browser shows "already responded" on return visits.
-- In anonymous mode, a person using a different browser or private window can still respond again. That is inherent to anonymous surveys. If you need strict one-per-person, turn anonymous mode off and set identity collection to **Required**.
 
 ### Performance and quotas
 - Each submission is one batched `setValues` per tab, guarded by `LockService` so concurrent writes never overwrite each other.

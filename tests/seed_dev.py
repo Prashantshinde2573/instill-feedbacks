@@ -29,7 +29,11 @@ for i in range(40):
     if random.random() < 0.6: ans['q12'] = random.choice(texts12)
     if random.random() < 0.5: ans['q13'] = random.choice(texts13)
     if random.random() < 0.4: ans['q14'] = random.choice(texts14)
-    r = call({'action': 'public.submit', 'payload': {'sessionId': sid, 'submissionKey': 'k-' + sid, 'device': dev, 'answers': ans}}, off + random.randint(150, 420) * 1000)
+    first = random.choice(['Priya', 'Rahul', 'Meera', 'Arjun', 'Sara', 'John', 'Emily', 'Carlos', 'Aisha', 'Kenji'])
+    last = random.choice(['Shah', 'Patel', 'Iyer', 'Smith', 'Garcia', 'Khan', 'Tanaka', 'Brown'])
+    country = random.choices(['India', 'United States', 'United Kingdom', 'Philippines', 'Poland'], [5, 3, 1, 1, 1])[0]
+    resp = {'name': f'{first} {last}', 'email': f'{first.lower()}.{last.lower()}.{i}@alight.test', 'country': country}
+    r = call({'action': 'public.submit', 'payload': {'sessionId': sid, 'submissionKey': 'k-' + sid, 'device': dev, 'answers': ans, 'respondent': resp}}, off + random.randint(150, 420) * 1000)
     assert r['ok'], r
     n_sub += 1
 print('seeded submissions:', n_sub)

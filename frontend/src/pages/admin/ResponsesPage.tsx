@@ -86,7 +86,7 @@ export default function ResponsesPage() {
     <div className="page page-wide">
       <PageHeader
         title={`Responses${data ? ` [${data.totalAll}]` : ''}`}
-        description={data?.anonymousMode ? 'Anonymous mode is on — respondents are not identified.' : 'Identity collection may be enabled — handle respondent details with care.'}
+        description="Every response includes the respondent’s name, work email and country. Handle these details with care."
       />
 
       <div className="toolbar">
@@ -96,6 +96,13 @@ export default function ResponsesPage() {
         </label>
         <DateRangeFilter value={range} onChange={setRange} />
         <QuestionFilters value={filters} onChange={setFilters} />
+        <label className="select-wrap">
+          <span className="sr-only">Country</span>
+          <select className="filter-select" value={filters.country?.[0] || ''} onChange={(e) => setFilters({ ...filters, country: e.target.value ? [e.target.value] : [] })}>
+            <option value="">All countries</option>
+            {(data?.countries || []).map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </label>
         <div className="toolbar-spacer" />
         <Button onClick={doExport} loading={exporting} icon={<IconDownload size={15} />} disabled={!data || data.total === 0}>
           {selected.size ? `Export ${selected.size} selected` : filtered ? 'Export filtered CSV' : 'Export CSV'}
@@ -116,7 +123,8 @@ export default function ResponsesPage() {
             <thead>
               <tr>
                 <th className="sticky-col col-check"><input type="checkbox" aria-label="Select all on this page" checked={allOnPage} onChange={toggleAll} /></th>
-                <th className="sticky-col col-resp">Respondent</th>
+                <th className="sticky-col col-resp"><button className="th-btn" onClick={() => sortBy('name')}>Respondent <SortIcon k="name" /></button></th>
+                <th className="col-country"><button className="th-btn" onClick={() => sortBy('country')}>Country <SortIcon k="country" /></button></th>
                 <th className="col-time"><button className="th-btn" onClick={() => sortBy('submittedAt')}><IconClock size={14} /> Response time <SortIcon k="submittedAt" /></button></th>
                 <th className="col-status">Submission status</th>
                 {QUESTIONS.map((qq) => (
@@ -132,12 +140,13 @@ export default function ResponsesPage() {
             </thead>
             <tbody>
               {!data && loading && Array.from({ length: 5 }).map((_, i) => (
-                <tr key={i}><td colSpan={18}><Skeleton h={20} /></td></tr>
+                <tr key={i}><td colSpan={19}><Skeleton h={20} /></td></tr>
               ))}
               {rows.map((r) => (
                 <tr key={r.id} className={selected.has(r.id) ? 'selected' : ''} onClick={() => setOpenId(r.id)}>
                   <td className="sticky-col col-check" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${r.id}`} checked={selected.has(r.id)} onChange={() => toggle(r.id)} /></td>
-                  <td className="sticky-col col-resp"><span className="respondent">{r.respondent || 'Anonymous'}</span><span className="muted small mono">{r.id}</span></td>
+                  <td className="sticky-col col-resp"><span className="respondent">{r.name || '—'}</span><span className="muted small ellipsis" title={r.email}>{r.email || r.id}</span></td>
+                  <td>{r.country || <span className="muted">—</span>}</td>
                   <td className="nowrap">{formatDate(r.date)}<span className="muted small">{formatTime(r.time)}</span></td>
                   <td><Chip tone="success">Completed</Chip></td>
                   {QUESTIONS.map((qq) => <td key={qq.id}><AnswerCell q={qq} value={r.answers[qq.id]} /></td>)}
@@ -193,7 +202,9 @@ function ResponseDrawer({ id, onClose, rows, onNavigate }: { id: string | null; 
       {r && (
         <>
           <dl className="meta-grid">
-            <div><dt>Respondent</dt><dd>{r.respondent || 'Anonymous'}</dd></div>
+            <div><dt>Name</dt><dd>{r.name || '—'}</dd></div>
+            <div><dt>Email</dt><dd className="break">{r.email ? <a href={`mailto:${r.email}`}>{r.email}</a> : '—'}</dd></div>
+            <div><dt>Country</dt><dd>{r.country || '—'}</dd></div>
             <div><dt>Submitted</dt><dd>{formatDate(r.date)} · {formatTime(r.time)}</dd></div>
             <div><dt>Status</dt><dd><Chip tone="success">Completed</Chip></dd></div>
             <div><dt>Completion time</dt><dd>{formatDuration(r.durationSec)}</dd></div>

@@ -28,8 +28,9 @@ var SHEET_NAMES = {
 var RESPONSE_HEADERS = [
   'Response ID', 'Submission Date', 'Submission Time', 'Completion Duration (sec)',
   'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'Q9', 'Q10', 'Q11', 'Q12', 'Q13', 'Q14',
-  'Respondent Identifier'
+  'Respondent Name', 'Respondent Email', 'Respondent Country'
 ];
+var COL = { NAME: 18, EMAIL: 19, COUNTRY: 20 }; // 0-based positions in RESPONSE_HEADERS
 var EVENT_HEADERS = ['Event ID', 'Event Type', 'Timestamp', 'Session ID', 'Device Type', 'Response ID', 'Additional Metadata'];
 var SETTINGS_HEADERS = ['Setting Key', 'Setting Value', 'Last Updated'];
 var ADMIN_HEADERS = ['Config Key', 'Config Value', 'Last Updated'];
@@ -38,8 +39,6 @@ var SETTING_KEYS = {
   title: 'Survey Title',
   description: 'Survey Description',
   status: 'Survey Status',
-  anonymousMode: 'Anonymous Mode',
-  identityCollection: 'Identity Collection Status',
   publicLink: 'Public Survey Link'
 };
 
@@ -47,10 +46,11 @@ var DEFAULT_SETTINGS = {
   title: 'Alight Pilot Experience Survey',
   description: 'Thank you for participating in the Instill pilot. We would like to understand your experience, the value you received, and opportunities to improve. Your candid feedback will help inform potential future use at Alight.',
   status: 'active',
-  anonymousMode: 'true',
-  identityCollection: 'off',
   publicLink: ''
 };
+
+/** Countries offered in the respondent's Country dropdown (identical list in the frontend). */
+var COUNTRIES = ["Afghanistan", "Albania", "Algeria", "American Samoa", "Andorra", "Angola", "Anguilla", "Antarctica", "Antigua and Barbuda", "Argentina", "Armenia", "Aruba", "Australia", "Austria", "Azerbaijan", "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bermuda", "Bhutan", "Bolivia", "Bonaire, Sint Eustatius and Saba", "Bosnia and Herzegovina", "Botswana", "Bouvet Island", "Brazil", "British Indian Ocean Territory", "Brunei", "Bulgaria", "Burkina Faso", "Burundi", "Cambodia", "Cameroon", "Canada", "Cape Verde", "Cayman Islands", "Central African Republic", "Chad", "Chile", "China", "Christmas Island", "Cocos (Keeling) Islands", "Colombia", "Comoros", "Congo (DRC)", "Congo (Republic)", "Cook Islands", "Costa Rica", "Croatia", "Cuba", "Curaçao", "Cyprus", "Czechia", "Côte d'Ivoire", "Denmark", "Djibouti", "Dominica", "Dominican Republic", "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia", "Falkland Islands (Malvinas)", "Faroe Islands", "Fiji", "Finland", "France", "French Guiana", "French Polynesia", "French Southern Territories", "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Gibraltar", "Greece", "Greenland", "Grenada", "Guadeloupe", "Guam", "Guatemala", "Guernsey", "Guinea", "Guinea-Bissau", "Guyana", "Haiti", "Heard Island and McDonald Islands", "Honduras", "Hong Kong", "Hungary", "Iceland", "India", "Indonesia", "Iran", "Iraq", "Ireland", "Isle of Man", "Israel", "Italy", "Jamaica", "Japan", "Jersey", "Jordan", "Kazakhstan", "Kenya", "Kiribati", "Kuwait", "Kyrgyzstan", "Laos", "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg", "Macao", "Madagascar", "Malawi", "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands", "Martinique", "Mauritania", "Mauritius", "Mayotte", "Mexico", "Micronesia", "Moldova", "Monaco", "Mongolia", "Montenegro", "Montserrat", "Morocco", "Mozambique", "Myanmar", "Namibia", "Nauru", "Nepal", "Netherlands", "New Caledonia", "New Zealand", "Nicaragua", "Niger", "Nigeria", "Niue", "Norfolk Island", "North Korea", "North Macedonia", "Northern Mariana Islands", "Norway", "Oman", "Pakistan", "Palau", "Palestine", "Panama", "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Pitcairn", "Poland", "Portugal", "Puerto Rico", "Qatar", "Romania", "Russia", "Rwanda", "Réunion", "Saint Barthélemy", "Saint Helena, Ascension and Tristan da Cunha", "Saint Kitts and Nevis", "Saint Lucia", "Saint Martin (French part)", "Saint Pierre and Miquelon", "Saint Vincent and the Grenadines", "Samoa", "San Marino", "Sao Tome and Principe", "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore", "Sint Maarten (Dutch part)", "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa", "South Georgia and the South Sandwich Islands", "South Korea", "South Sudan", "Spain", "Sri Lanka", "Sudan", "Suriname", "Svalbard and Jan Mayen", "Sweden", "Switzerland", "Syria", "Taiwan", "Tajikistan", "Tanzania", "Thailand", "Timor-Leste", "Togo", "Tokelau", "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey", "Turkmenistan", "Turks and Caicos Islands", "Tuvalu", "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States", "United States Minor Outlying Islands", "Uruguay", "Uzbekistan", "Vanuatu", "Vatican City", "Venezuela", "Vietnam", "Virgin Islands, British", "Virgin Islands, U.S.", "Wallis and Futuna", "Western Sahara", "Yemen", "Zambia", "Zimbabwe", "Åland Islands"];
 
 var EVENT_TYPES = { VIEW: 'FORM_VIEW', START: 'FORM_START', SUBMIT: 'FORM_SUBMIT', ABANDON: 'FORM_ABANDON' };
 var PUBLIC_EVENT_TYPES = ['FORM_VIEW', 'FORM_START', 'FORM_ABANDON']; // FORM_SUBMIT is written by the server only
@@ -420,20 +420,15 @@ function loadSettings_() {
     title: s.title,
     description: s.description,
     status: String(s.status).toLowerCase() === 'inactive' ? 'inactive' : 'active',
-    anonymousMode: String(s.anonymousMode).toLowerCase() !== 'false',
-    identityCollection: ['off', 'optional', 'required'].indexOf(String(s.identityCollection).toLowerCase()) >= 0
-      ? String(s.identityCollection).toLowerCase() : 'off',
     publicLink: s.publicLink || ''
   };
   cache.put('settings', JSON.stringify(out), 60);
   return out;
 }
 
-function effectiveIdentityMode_(s) { return s.anonymousMode ? 'off' : s.identityCollection; }
-
 function getPublicConfig_() {
   var s = loadSettings_();
-  return { title: s.title, description: s.description, status: s.status, anonymousMode: s.anonymousMode, identityCollection: effectiveIdentityMode_(s) };
+  return { title: s.title, description: s.description, status: s.status };
 }
 
 function getSurveySettings() { return loadSettings_(); }
@@ -454,11 +449,6 @@ function updateSurveySettings(patch) {
   if ('status' in patch) {
     if (['active', 'inactive'].indexOf(patch.status) < 0) throw new ApiError('VALIDATION', 'Status must be active or inactive.');
     clean.status = patch.status;
-  }
-  if ('anonymousMode' in patch) clean.anonymousMode = patch.anonymousMode ? 'true' : 'false';
-  if ('identityCollection' in patch) {
-    if (['off', 'optional', 'required'].indexOf(patch.identityCollection) < 0) throw new ApiError('VALIDATION', 'Invalid identity collection setting.');
-    clean.identityCollection = patch.identityCollection;
   }
   if ('publicLink' in patch) {
     var l = String(patch.publicLink || '').trim();
@@ -495,7 +485,7 @@ function updateSurveySettings(patch) {
 // ───────────────────────────── Public: submission ─────────────────────────────
 
 /**
- * payload: { sessionId, submissionKey, answers: {q1..q14}, device, clientDurationSec, identity }
+ * payload: { sessionId, submissionKey, answers: {q1..q14}, respondent: {name, email, country}, device, clientDurationSec }
  */
 function submitSurveyResponse(payload) {
   payload = payload || {};
@@ -507,14 +497,7 @@ function submitSurveyResponse(payload) {
   var device = DEVICE_TYPES.indexOf(payload.device) >= 0 ? payload.device : 'unknown';
   var answers = validateAnswers_(payload.answers || {});
 
-  var identityMode = effectiveIdentityMode_(settings);
-  var identity = '';
-  if (identityMode !== 'off') {
-    identity = String(payload.identity || '').trim().toLowerCase();
-    if (identity && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity)) throw new ApiError('VALIDATION', 'Please enter a valid email address.');
-    if (identityMode === 'required' && !identity) throw new ApiError('VALIDATION', 'Email is required for this survey.');
-    if (identity.length > 254) throw new ApiError('VALIDATION', 'Email is too long.');
-  }
+  var respondent = validateRespondent_(payload.respondent || {});
 
   var cache = CacheService.getScriptCache();
   var dupKey = 'subkey:' + submissionKey;
@@ -526,6 +509,18 @@ function submitSurveyResponse(payload) {
   try {
     prior = cache.get(dupKey);
     if (prior) return { responseId: prior, duplicate: true };
+
+    // One response per email address.
+    var respSheet = getSheet_(SHEET_NAMES.RESPONSES);
+    var lastRow = respSheet.getLastRow();
+    if (lastRow >= 2) {
+      var emails = respSheet.getRange(2, COL.EMAIL + 1, lastRow - 1, 1).getValues();
+      for (var i = 0; i < emails.length; i++) {
+        if (normEmail_(cellToString_(emails[i][0])) === respondent.email) {
+          throw new ApiError('ALREADY_SUBMITTED', 'A response has already been submitted with this email address. Thank you for taking part!');
+        }
+      }
+    }
 
     var now = new Date();
     var tz = Session.getScriptTimeZone();
@@ -553,9 +548,9 @@ function submitSurveyResponse(payload) {
       var v = answers[q.id];
       row.push(q.type === 'multi' ? JSON.stringify(v || []) : safeCell_(v || ''));
     });
-    row.push(safeCell_(identity));
+    row.push(safeCell_(respondent.name), safeCell_(respondent.email), safeCell_(respondent.country));
 
-    appendRows_(getSheet_(SHEET_NAMES.RESPONSES), [row]);
+    appendRows_(respSheet, [row]);
     appendRows_(getSheet_(SHEET_NAMES.EVENTS), [[
       'E-' + Utilities.getUuid(), EVENT_TYPES.SUBMIT, now.toISOString(), sessionId, device, responseId,
       JSON.stringify({ durationSource: durationSource })
@@ -569,6 +564,18 @@ function submitSurveyResponse(payload) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function validateRespondent_(r) {
+  var name = String(r.name || '').replace(/\s+/g, ' ').trim();
+  var email = normEmail_(r.email);
+  var country = String(r.country || '').trim();
+  if (!name) throw new ApiError('VALIDATION', 'Please enter your name.');
+  if (name.length > 120) throw new ApiError('VALIDATION', 'Name must be under 120 characters.');
+  if (!email) throw new ApiError('VALIDATION', 'Please enter your email address.');
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ApiError('VALIDATION', 'Please enter a valid email address.');
+  if (COUNTRIES.indexOf(country) < 0) throw new ApiError('VALIDATION', 'Please select your country.');
+  return { name: name, email: email, country: country };
 }
 
 function validateAnswers_(a) {
@@ -712,7 +719,9 @@ function loadResponses_() {
           submittedAt: date + 'T' + time,
           durationSec: dur === '' || !isFinite(Number(dur)) ? null : Number(dur),
           answers: answers,
-          identity: cellToString_(r[18])
+          name: cellToString_(r[COL.NAME]),
+          email: cellToString_(r[COL.EMAIL]),
+          country: cellToString_(r[COL.COUNTRY])
         };
       });
   });
@@ -749,20 +758,19 @@ function applyResponseFilters_(rows, q) {
   var to = q.to ? String(q.to) : '';
   var search = String(q.search || '').trim().toLowerCase();
   var filters = (q.filters && typeof q.filters === 'object') ? q.filters : {};
-  var anonymous = loadSettings_().anonymousMode;
   return rows.filter(function (r) {
     if (from && r.date < from) return false;
     if (to && r.date > to) return false;
     for (var qid in filters) {
       var wanted = filters[qid];
       if (!Array.isArray(wanted) || !wanted.length) continue;
-      var v = r.answers[qid];
+      var v = qid === 'country' ? r.country : r.answers[qid];
       if (Array.isArray(v)) {
         if (!v.some(function (x) { return wanted.indexOf(x) >= 0; })) return false;
       } else if (wanted.indexOf(v) < 0) return false;
     }
     if (search) {
-      var hay = [r.id, r.date, anonymous ? '' : r.identity];
+      var hay = [r.id, r.date, r.name, r.email, r.country];
       QUESTIONS.forEach(function (qq) { var v = r.answers[qq.id]; hay.push(Array.isArray(v) ? v.join(' ') : v); });
       if (hay.join(' \u0001 ').toLowerCase().indexOf(search) < 0) return false;
     }
@@ -770,11 +778,11 @@ function applyResponseFilters_(rows, q) {
   });
 }
 
-function publicRow_(r, anonymous) {
+function publicRow_(r) {
   return {
     id: r.id, date: r.date, time: r.time, submittedAt: r.submittedAt, durationSec: r.durationSec,
     status: 'Completed',
-    respondent: (!anonymous && r.identity) ? r.identity : '',
+    name: r.name, email: r.email, country: r.country,
     answers: r.answers
   };
 }
@@ -787,7 +795,8 @@ function getSurveyResponses(query) {
   var dir = query.sortDir === 'asc' ? 1 : -1;
   rows = rows.slice().sort(function (a, b) {
     var x, y;
-    if (key === 'durationSec') { x = a.durationSec == null ? -1 : a.durationSec; y = b.durationSec == null ? -1 : b.durationSec; }
+    if (key === 'name' || key === 'email' || key === 'country') { x = String(a[key] || '').toLowerCase(); y = String(b[key] || '').toLowerCase(); }
+    else if (key === 'durationSec') { x = a.durationSec == null ? -1 : a.durationSec; y = b.durationSec == null ? -1 : b.durationSec; }
     else if (/^q\d+$/.test(key)) { x = [].concat(a.answers[key] || '').join(', ').toLowerCase(); y = [].concat(b.answers[key] || '').join(', ').toLowerCase(); }
     else { x = a.submittedAt; y = b.submittedAt; }
     if (x < y) return -1 * dir;
@@ -798,26 +807,26 @@ function getSurveyResponses(query) {
   var total = rows.length;
   var pages = Math.max(1, Math.ceil(total / pageSize));
   var page = Math.max(1, Math.min(pages, Number(query.page) || 1));
-  var anonymous = loadSettings_().anonymousMode;
+  var countries = {};
+  loadResponses_().forEach(function (r) { if (r.country) countries[r.country] = true; });
   return {
     total: total,
     totalAll: loadResponses_().length,
     page: page,
     pageSize: pageSize,
     pages: pages,
-    anonymousMode: anonymous,
-    rows: rows.slice((page - 1) * pageSize, page * pageSize).map(function (r) { return publicRow_(r, anonymous); })
+    countries: Object.keys(countries).sort(),
+    rows: rows.slice((page - 1) * pageSize, page * pageSize).map(function (r) { return publicRow_(r); })
   };
 }
 
 function getResponseById(id) {
   id = String(id || '');
-  var anonymous = loadSettings_().anonymousMode;
   var rows = loadResponses_();
   for (var i = 0; i < rows.length; i++) if (rows[i].id === id) {
     var device = 'unknown';
     loadEvents_().forEach(function (e) { if (e.type === EVENT_TYPES.SUBMIT && e.responseId === id) device = e.device; });
-    var out = publicRow_(rows[i], anonymous);
+    var out = publicRow_(rows[i]);
     out.device = device;
     return out;
   }
@@ -834,12 +843,11 @@ function exportSurveyResponses(query) {
     rows = rows.filter(function (r) { return set[r.id]; });
   }
   rows = rows.slice().sort(function (a, b) { return a.submittedAt < b.submittedAt ? 1 : -1; });
-  var anonymous = loadSettings_().anonymousMode;
-  var header = ['Response ID', 'Respondent', 'Submission Date', 'Submission Time', 'Completion Duration (sec)', 'Status']
+  var header = ['Response ID', 'Name', 'Email', 'Country', 'Submission Date', 'Submission Time', 'Completion Duration (sec)', 'Status']
     .concat(QUESTIONS.map(function (q, i) { return 'Q' + (i + 1) + '. ' + q.text; }));
   var lines = [header];
   rows.forEach(function (r) {
-    var line = [r.id, anonymous || !r.identity ? 'Anonymous' : r.identity, r.date, r.time, r.durationSec == null ? '' : r.durationSec, 'Completed'];
+    var line = [r.id, r.name, r.email, r.country, r.date, r.time, r.durationSec == null ? '' : r.durationSec, 'Completed'];
     QUESTIONS.forEach(function (q) { var v = r.answers[q.id]; line.push(Array.isArray(v) ? v.join('; ') : v); });
     lines.push(line);
   });
@@ -971,7 +979,11 @@ function getOverview_(query) {
   query = query || {};
   var perf = getFormPerformance({ from: query.from, to: query.to });
   var rows = applyResponseFilters_(loadResponses_(), { from: query.from, to: query.to });
-  var anonymous = loadSettings_().anonymousMode;
+  var countryCounts = {};
+  rows.forEach(function (r) { var c = r.country || 'Not provided'; countryCounts[c] = (countryCounts[c] || 0) + 1; });
+  var countries = Object.keys(countryCounts).map(function (c) {
+    return { country: c, count: countryCounts[c], pct: rows.length ? round1_(countryCounts[c] / rows.length * 100) : 0 };
+  }).sort(function (a, b) { return b.count - a.count || (a.country < b.country ? -1 : 1); });
 
   var hours = [];
   for (var h = 0; h < 24; h++) hours.push({ hour: h, submissions: 0 });
@@ -1016,9 +1028,10 @@ function getOverview_(query) {
     series: perf.series,
     hourly: hours,
     satisfaction: satisfaction,
+    countries: countries,
     insights: insights,
     recent: rows.slice().sort(function (a, b) { return a.submittedAt < b.submittedAt ? 1 : -1; }).slice(0, 6)
-      .map(function (r) { return publicRow_(r, anonymous); }),
+      .map(function (r) { return publicRow_(r); }),
     generatedAt: nowIso_()
   };
 }

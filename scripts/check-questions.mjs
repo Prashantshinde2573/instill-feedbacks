@@ -19,5 +19,10 @@ backend.forEach((b, i) => {
   const same = f && f.id === b.id && f.type === b.type && f.required === b.required && f.text === b.text && JSON.stringify(f.options || null) === JSON.stringify(b.options || null);
   if (!same) { ok = false; console.error('MISMATCH at', b.id); }
 });
-console.log(ok ? 'questions: frontend and backend match (14/14)' : 'questions: MISMATCH');
+const cjs = ts.transpileModule(fs.readFileSync(path.join(root, 'frontend/src/survey/countries.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+const cctx = vm.createContext({ exports: {} });
+vm.runInContext(cjs, cctx);
+const countriesOk = JSON.stringify(cctx.exports.COUNTRIES) === JSON.stringify(vm.runInContext('COUNTRIES', ctx));
+if (!countriesOk) { ok = false; console.error('COUNTRIES list differs between frontend and backend'); }
+console.log(ok ? `questions: frontend and backend match (14/14); countries match (${cctx.exports.COUNTRIES.length})` : 'questions/countries: MISMATCH');
 process.exit(ok ? 0 : 1);

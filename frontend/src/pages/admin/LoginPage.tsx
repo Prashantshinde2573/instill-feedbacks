@@ -46,7 +46,7 @@ export default function LoginPage() {
       </aside>
       <main className="login-main">
         <form className="login-card" onSubmit={onSubmit} noValidate>
-          <div className="login-mobile-logo"><Logo /></div>
+          <div className="login-mobile-logo"><Logo inverted /></div>
           <span className="eyebrow"><IconLock size={13} /> Admin access</span>
           <h1>Sign in</h1>
           <p className="muted">Alight Pilot Experience Survey dashboard</p>

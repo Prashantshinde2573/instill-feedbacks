@@ -3,7 +3,7 @@
 A feedback survey and private analytics dashboard for the Instill pilot at Alight.
 **Storage: Google Sheets only. Backend: Google Apps Script.** No other database.
 
-- **Public form** (`/`): multi-step survey with all 14 approved questions, validation, progress bar, saved answers when you go back, duplicate-safe submission and an anonymous privacy note.
+- **Public form** (`/`): multi-step survey: a required "Your details" step (name, work email, country dropdown), then all 14 approved questions, with validation, a progress bar, saved answers when you go back, and one response per email.
 - **Admin** (`/admin/login`): Overview, Responses (search, date and question filters, sorting, pagination, detail drawer, CSV export), Response Summary (per-question charts, # / %, trends), Form Performance (views/starts/submissions, completion and drop-off, devices, duration) and Settings.
 
 ➡️ **Setup and deployment: see [DEPLOYMENT.md](DEPLOYMENT.md).**
@@ -35,10 +35,10 @@ npm run dev           # http://localhost:5173
 With both dev servers running (`pip install playwright` and a Chrome or Chromium install are needed):
 
 ```bash
-python3 tests/e2e_public.py      # 46 checks: wording vs the .docx, validation, back-nav, submit, dedupe
+python3 tests/e2e_public.py      # 52 checks: wording vs the .docx, validation, back-nav, submit, dedupe
 python3 tests/seed_dev.py        # synthetic history in the LOCAL EMULATOR only
-python3 tests/e2e_admin.py       # 30 checks: auth, protected routes, table, filters, CSV, charts, settings, logout
-python3 tests/e2e_responsive.py  # 14 checks: mobile and tablet layouts
-python3 tests/api_security.py    # 18 checks: token enforcement, tampering, lockout, revocation
-node scripts/check-questions.mjs # frontend == backend questions
+python3 tests/e2e_admin.py       # 33 checks: auth, protected routes, table, filters, CSV, charts, settings, logout
+python3 tests/e2e_responsive.py  # 16 checks: mobile and tablet layouts
+python3 tests/api_security.py    # 19 checks: token enforcement, tampering, lockout, revocation
+node scripts/check-questions.mjs # frontend == backend questions and country list
 ```

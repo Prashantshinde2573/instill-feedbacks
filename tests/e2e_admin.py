@@ -49,7 +49,13 @@ with sync_playwright() as p:
     check(f'responses count matches sheet ({total})', True)
     page.wait_for_selector('.responses-table tbody tr')
     check('table shows first page', page.locator('.responses-table tbody tr').count() == min(25, total))
-    check('anonymous respondents', page.locator('.responses-table tbody .respondent').first.inner_text() == 'Anonymous')
+    check('respondent names shown', page.locator('.responses-table tbody .respondent').first.inner_text().strip() not in ('', '—'))
+    page.select_option('.toolbar select.filter-select', 'India')
+    page.wait_for_timeout(900)
+    cvals = page.locator('.responses-table tbody tr td:nth-child(3)').all_inner_texts()
+    check('country filter applied', len(cvals) > 0 and all(v.strip() == 'India' for v in cvals))
+    page.select_option('.toolbar select.filter-select', '')
+    page.wait_for_timeout(900)
     page.screenshot(path=f'{SHOTS}/11-responses.png')
 
     # search
@@ -64,7 +70,7 @@ with sync_playwright() as p:
     page.locator('.filter-options').get_by_text('Several times a week', exact=True).click()
     page.get_by_role('button', name='Done').click()
     page.wait_for_timeout(900)
-    vals = page.locator('.responses-table tbody tr td:nth-child(5)').all_inner_texts()
+    vals = page.locator('.responses-table tbody tr td:nth-child(6)').all_inner_texts()
     check('Q1 filter applied', len(vals) > 0 and all(v.strip() == 'Several times a week' for v in vals))
     page.screenshot(path=f'{SHOTS}/12-responses-filtered.png')
     page.locator('.active-filters button').first.click()
@@ -73,10 +79,10 @@ with sync_playwright() as p:
     # sort ascending by time
     page.locator('th.col-time button').click()
     page.wait_for_timeout(900)
-    first_dates = page.locator('.responses-table tbody tr td:nth-child(3)').all_inner_texts()
+    first_dates = page.locator('.responses-table tbody tr td:nth-child(4)').all_inner_texts()
     page.locator('th.col-time button').click()
     page.wait_for_timeout(900)
-    desc_dates = page.locator('.responses-table tbody tr td:nth-child(3)').all_inner_texts()
+    desc_dates = page.locator('.responses-table tbody tr td:nth-child(4)').all_inner_texts()
     check('sorting toggles order', first_dates[0] != desc_dates[0])
 
     # detail drawer
@@ -94,7 +100,8 @@ with sync_playwright() as p:
     text = open(path, encoding='utf-8-sig').read()
     rows = list(csv.reader(io.StringIO(text)))
     check(f'CSV has header + {total} rows', len(rows) == total + 1)
-    check('CSV contains question text header', rows[0][6].startswith('Q1. How frequently'))
+    check('CSV has Name/Email/Country', rows[0][1:4] == ['Name', 'Email', 'Country'])
+    check('CSV contains question text header', rows[0][8].startswith('Q1. How frequently'))
     check('CSV neutralises formula text', any(c == "'=1+1 sneaky formula" for r in rows for c in r))
 
     # select + export selected
@@ -148,6 +155,7 @@ with sync_playwright() as p:
     ov = page.locator('.stat-tile .stat-value').all_inner_texts()
     check('overview totals match performance', ov[:3] == vals[:3])
     check('insights rendered', page.locator('.insights li').count() >= 4)
+    check('country breakdown rendered', 'India' in page.inner_text('body') and page.get_by_text('Respondents by country').count() == 1)
     page.screenshot(path=f'{SHOTS}/19-overview.png', full_page=True)
 
     # Settings: deactivate survey -> public closed -> reactivate
@@ -180,7 +188,8 @@ with sync_playwright() as p:
     check('session persists across reload; data persists', True)
 
     # Logout
-    page.get_by_role('button', name='Logout').click()
+    page.get_by_role('button', name='Account menu').click()
+    page.get_by_role('menuitem', name='Log out').click()
     page.wait_for_url('**/admin/login')
     page.goto(BASE + '/admin')
     page.wait_for_url('**/admin/login')

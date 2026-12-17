@@ -69,22 +69,12 @@ export default function SettingsPage() {
           </Card>
 
           <Card>
-            <CardHeader title="Privacy" subtitle="The pilot proposes anonymous responses reported in aggregate." />
-            <Toggle
-              label="Anonymous response mode"
-              description="When on, no identity is collected and respondent identifiers are hidden across the dashboard and exports."
-              checked={form.anonymousMode}
-              onChange={(v) => set('anonymousMode', v)}
-            />
-            <label className={`field ${form.anonymousMode ? 'disabled' : ''}`}>
-              <span className="field-label">Identity collection</span>
-              <select className="input" value={form.identityCollection} disabled={form.anonymousMode} onChange={(e) => set('identityCollection', e.target.value as Settings['identityCollection'])}>
-                <option value="off">Off — do not ask for identity</option>
-                <option value="optional">Optional — ask for work email, may be left blank</option>
-                <option value="required">Required — work email must be provided</option>
-              </select>
-              <span className="field-help">{form.anonymousMode ? 'Turn off anonymous mode to enable identity collection.' : 'Respondents will see an email field on the final step.'}</span>
-            </label>
+            <CardHeader title="Respondent details" subtitle="Collected on the first step of the survey" />
+            <ul className="plain-list">
+              <li><IconCheck size={15} /> Full name — required</li>
+              <li><IconCheck size={15} /> Work email — required, one response per email address</li>
+              <li><IconCheck size={15} /> Country — required, chosen from a list</li>
+            </ul>
           </Card>
 
           <Card>

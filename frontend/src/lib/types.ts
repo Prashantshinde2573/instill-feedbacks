@@ -4,18 +4,16 @@ export interface PublicConfig {
   title: string;
   description: string;
   status: 'active' | 'inactive';
-  anonymousMode: boolean;
-  identityCollection: 'off' | 'optional' | 'required';
 }
 
 export interface Settings {
   title: string;
   description: string;
   status: 'active' | 'inactive';
-  anonymousMode: boolean;
-  identityCollection: 'off' | 'optional' | 'required';
   publicLink: string;
 }
+
+export interface Respondent { name: string; email: string; country: string }
 
 export interface ResponseRow {
   id: string;
@@ -24,7 +22,9 @@ export interface ResponseRow {
   submittedAt: string;
   durationSec: number | null;
   status: 'Completed';
-  respondent: string;
+  name: string;
+  email: string;
+  country: string;
   answers: Record<QuestionId, string | string[]>;
   device?: string;
 }
@@ -35,7 +35,7 @@ export interface ResponsesPage {
   page: number;
   pageSize: number;
   pages: number;
-  anonymousMode: boolean;
+  countries: string[];
   rows: ResponseRow[];
 }
 
@@ -68,10 +68,11 @@ export interface Overview {
   series: DayPoint[];
   hourly: { hour: number; submissions: number }[];
   satisfaction: { id: string; text: string; answered: number; favorable: number; pct: number | null; positives: string[] }[];
+  countries: { country: string; count: number; pct: number }[];
   insights: { question: string; text: string }[];
   recent: ResponseRow[];
   generatedAt: string;
 }
 
 export interface DateRange { from: string; to: string; preset: string }
-export type Filters = Partial<Record<QuestionId, string[]>>;
+export type Filters = Partial<Record<QuestionId | 'country', string[]>>;
