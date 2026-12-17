@@ -45,7 +45,11 @@ export default function SettingsPage() {
 
   return (
     <div className="page page-narrow">
-      <PageHeader title="Settings" description="Manage how the public survey is presented. Changes are saved to the Survey Settings tab in Google Sheets." />
+      <PageHeader
+        title="Settings"
+        description="Manage how the public survey is presented. Changes are saved to the Survey Settings tab in Google Sheets."
+        actions={<a className="btn btn-primary btn-md" href={link} target="_blank" rel="noreferrer"><IconExternal size={15} /><span>Open form</span></a>}
+      />
       {error && <ErrorState message={error} onRetry={reload} />}
       {!form && loading && <Card><Skeleton h={320} /></Card>}
       {form && (

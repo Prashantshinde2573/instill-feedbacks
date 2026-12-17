@@ -31,7 +31,7 @@ export default function OverviewPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Overview" description="A live summary calculated from Google Sheets." actions={<DateRangeFilter value={range} onChange={setRange} />} />
+      <PageHeader title="Overview" actions={<DateRangeFilter value={range} onChange={setRange} />} />
       {error && <ErrorState message={error} onRetry={reload} />}
 
       <div className="stat-grid">
