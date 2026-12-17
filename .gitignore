@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+dev-backend/.data/
+__pycache__/
+.DS_Store
+tsconfig.tsbuildinfo
+_to_delete/
+*.timestamp-*.mjs
+/package-lock.json

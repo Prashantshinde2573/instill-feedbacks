@@ -1,0 +1,144 @@
+[
+ {
+  "text": "How frequently did you review Instill insights during the pilot?",
+  "type": "single",
+  "options": [
+   "After most meetings",
+   "Several times a week",
+   "About once a week",
+   "Occasionally",
+   "Rarely or never"
+  ]
+ },
+ {
+  "text": "To what extent did Instill provide insights about how you or your team work together that you would not otherwise have had?",
+  "type": "single",
+  "options": [
+   "Not at all",
+   "Slightly",
+   "Moderately",
+   "Significantly",
+   "Very significantly",
+   "Not enough experience to assess"
+  ]
+ },
+ {
+  "text": "In which areas, if any, did Instill provide meaningful value? (Select all that apply.)",
+  "type": "multi",
+  "options": [
+   "Awareness of my own contributions",
+   "Understanding team dynamics",
+   "Meeting effectiveness",
+   "Awareness of team strengths",
+   "Identifying opportunities for improvement",
+   "Reinforcing positive team behaviors",
+   "Understanding how our culture shows up in everyday interactions",
+   "Other",
+   "None yet"
+  ]
+ },
+ {
+  "text": "Did you change any of your own behaviors or actions as a result of insights provided by Instill?",
+  "type": "single",
+  "options": [
+   "Yes, multiple times",
+   "Yes, at least once",
+   "Not yet, but I intend to",
+   "No",
+   "Not enough experience to assess"
+  ]
+ },
+ {
+  "text": "To what extent did Instill help your team identify opportunities to work more effectively together?",
+  "type": "single",
+  "options": [
+   "Not at all",
+   "Slightly",
+   "Moderately",
+   "Significantly",
+   "Very significantly",
+   "Not enough experience to assess"
+  ]
+ },
+ {
+  "text": "How valuable is the ability to receive ongoing intelligence about team behaviors and culture directly from everyday work interactions?",
+  "type": "single",
+  "options": [
+   "Not valuable",
+   "Slightly valuable",
+   "Moderately valuable",
+   "Very valuable",
+   "Extremely valuable",
+   "Unsure"
+  ]
+ },
+ {
+  "text": "How comfortable were you with Instill’s presence in your meetings?",
+  "type": "single",
+  "options": [
+   "Very uncomfortable",
+   "Somewhat uncomfortable",
+   "Neutral",
+   "Somewhat comfortable",
+   "Very comfortable",
+   "Not enough experience to assess"
+  ]
+ },
+ {
+  "text": "How comfortable were you with Instill’s approach to personal privacy?",
+  "type": "single",
+  "options": [
+   "Very uncomfortable",
+   "Somewhat uncomfortable",
+   "Neutral",
+   "Somewhat comfortable",
+   "Very comfortable",
+   "Not enough information to assess"
+  ]
+ },
+ {
+  "text": "If Instill were made available to you beyond the pilot, would you choose to continue using it?",
+  "type": "single",
+  "options": [
+   "Definitely yes",
+   "Probably yes",
+   "Unsure",
+   "Probably not",
+   "Definitely not"
+  ]
+ },
+ {
+  "text": "How likely would you be to recommend Instill to other teams within Alight?",
+  "type": "single",
+  "options": [
+   "Extremely likely",
+   "Very likely",
+   "Somewhat likely",
+   "Not very likely",
+   "Not at all likely",
+   "Not enough experience to assess"
+  ]
+ },
+ {
+  "text": "How would you feel if you could no longer use Instill?",
+  "type": "single",
+  "options": [
+   "Very disappointed",
+   "Somewhat disappointed",
+   "Not disappointed",
+   "Not enough experience to assess"
+  ]
+ },
+ {
+  "text": "Can you share a specific example of an insight, action or improvement that resulted from your experience with Instill? (Optional)",
+  "type": "text"
+ },
+ {
+  "text": "What could Instill do differently to improve your experience with its existing capabilities? (Optional)",
+  "type": "text"
+ },
+ {
+  "text": "What else could Instill deliver or do differently to make it even more valuable, helpful or intuitive for you and your team? (Optional)",
+  "type": "text"
+ }
+]
