@@ -182,9 +182,45 @@ with sync_playwright() as p:
     check('reactivated survey is open again', True)
     page.screenshot(path=f'{SHOTS}/21-settings.png', full_page=True)
 
+    # Email notifications
+    MAIL = os.path.join(os.path.dirname(__file__), '../dev-backend/.data/mail.log')
+    if os.path.exists(MAIL): os.remove(MAIL)
+    page.get_by_role('switch', name='Send an e-mail for each new response').click()
+    page.get_by_placeholder('name@company.com, teammate@company.com').fill('ops@alight.test, not-an-email')
+    page.get_by_role('button', name='Save changes').click()
+    expect(page.get_by_text('One or more notification email addresses are not valid.')).to_be_visible(timeout=8000)
+    check('invalid notification email rejected', True)
+    page.get_by_placeholder('name@company.com, teammate@company.com').fill('ops@alight.test, lead@alight.test')
+    page.get_by_role('button', name='Save changes').click()
+    expect(page.get_by_text('Saved to Google Sheets')).to_be_visible(timeout=8000)
+    page.get_by_role('button', name='Send test email').click()
+    expect(page.get_by_text('Test e-mail sent to ops@alight.test, lead@alight.test')).to_be_visible(timeout=8000)
+    check('test e-mail sent', 'R-TEST' in open(MAIL).read())
+    import urllib.request
+    body = {'action': 'public.submit', 'payload': {'sessionId': 'mailtest-0001', 'submissionKey': 'mailtest-0001', 'device': 'desktop',
+            'respondent': {'name': 'Mail <Tester>', 'email': 'mail.tester@alight.test', 'country': 'India'},
+            'answers': {'q1': 'Occasionally', 'q2': 'Slightly', 'q3': ['Other'], 'q4': 'No', 'q5': 'Slightly', 'q6': 'Unsure', 'q7': 'Neutral', 'q8': 'Neutral', 'q9': 'Probably yes', 'q10': 'Very likely', 'q11': 'Not disappointed'}}}
+    r = json.load(urllib.request.urlopen(urllib.request.Request('http://localhost:8787', data=json.dumps(body).encode(), headers={'content-type': 'text/plain'})))
+    log = [json.loads(l) for l in open(MAIL).read().splitlines()]
+    check('new submission triggers notification e-mail', r['ok'] and log[-1]['subject'] == 'New survey response: Mail <Tester> (India)' and log[-1]['to'] == 'ops@alight.test,lead@alight.test')
+
+    # Thank-you e-mail to respondent
+    page.reload(); page.wait_for_selector('text=Thank-you email')
+    page.get_by_role('switch', name='Send a thank-you email to respondents').click()
+    page.get_by_role('button', name='Save changes').click()
+    expect(page.get_by_text('Saved to Google Sheets')).to_be_visible(timeout=8000)
+    page.get_by_role('button', name='Send preview to me').click()
+    expect(page.get_by_text('Preview sent to admin@alight-pilot.test')).to_be_visible(timeout=8000)
+    body['payload'].update({'sessionId': 'mailtest-0002', 'submissionKey': 'mailtest-0002', 'respondent': {'name': 'Neha Kulkarni', 'email': 'neha.k@alight.test', 'country': 'India'}})
+    r = json.load(urllib.request.urlopen(urllib.request.Request('http://localhost:8787', data=json.dumps(body).encode(), headers={'content-type': 'text/plain'})))
+    log = [json.loads(l) for l in open(MAIL).read().splitlines()]
+    ty = [m for m in log if m['to'] == 'neha.k@alight.test']
+    check('thank-you e-mail sent to respondent with first name', r['ok'] and len(ty) == 1 and ty[0]['body'].startswith('Hi Neha,'))
+    check('admin also notified for that response', any(m['subject'] == 'New survey response: Neha Kulkarni (India)' for m in log))
+
     # Persistence after refresh
     page.goto(BASE + '/admin/responses')
-    expect(page.get_by_role('heading', name=f'Responses [{total}]')).to_be_visible(timeout=8000)
+    expect(page.get_by_role('heading', name=f'Responses [{total + 2}]')).to_be_visible(timeout=8000)
     check('session persists across reload; data persists', True)
 
     # Logout

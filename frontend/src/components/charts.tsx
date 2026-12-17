@@ -72,20 +72,24 @@ export function DistributionBars({ data, mode, height = 300 }: { data: DistPoint
   );
 }
 
-/** Horizontal bars — used for long answer labels (e.g. Q3). */
+/** Horizontal bars — label + value on one line, a full-width rounded track below (Figma meter style). */
 export function DistributionHBars({ data, mode }: { data: DistPoint[]; mode: 'count' | 'pct' }) {
   const max = Math.max(1, ...data.map((d) => (mode === 'count' ? d.count : d.pct)));
   return (
     <div className="hbars" role="list">
       {data.map((d) => {
         const v = mode === 'count' ? d.count : d.pct;
+        const width = (v / (mode === 'pct' ? 100 : max)) * 100;
         return (
           <div key={d.label} className="hbar-row" role="listitem" title={`${d.label}: ${d.count} (${d.pct}%)`}>
-            <span className="hbar-label">{d.label}</span>
-            <div className="hbar-track">
-              <div className="hbar-fill" style={{ width: `${(v / (mode === 'pct' ? 100 : max)) * 100}%` }} />
+            <div className="hbar-top">
+              <span className="hbar-label">{d.label}</span>
+              <span className="hbar-value">
+                <strong>{mode === 'count' ? d.count : `${d.pct}%`}</strong>
+                <small>{mode === 'count' ? `${d.pct}%` : `${d.count} ${d.count === 1 ? 'response' : 'responses'}`}</small>
+              </span>
             </div>
-            <span className="hbar-value">{mode === 'count' ? d.count : `${d.pct}%`}<small>{mode === 'count' ? `${d.pct}%` : d.count}</small></span>
+            <div className="hbar-track"><div className={`hbar-fill ${v ? '' : 'zero'}`} style={{ width: `${width}%` }} /></div>
           </div>
         );
       })}

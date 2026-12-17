@@ -43,7 +43,7 @@ To use a different spreadsheet, create a blank Google Sheet and follow the same 
 |---|---|
 | **Survey Responses** | One row per submission: Response ID, Submission Date, Submission Time, Completion Duration (sec), Q1–Q14, Respondent Name, Respondent Email, Respondent Country |
 | **Analytics Events** | Event ID, Event Type (`FORM_VIEW`/`FORM_START`/`FORM_SUBMIT`/`FORM_ABANDON`), Timestamp (UTC ISO), Session ID, Device Type, Response ID, Additional Metadata |
-| **Survey Settings** | Survey Title, Survey Description, Survey Status, Public Survey Link |
+| **Survey Settings** | Survey Title, Survey Description, Survey Status, Public Survey Link, Email Notifications, Notification Emails, Thank-you Email, Thank-you Email Subject, Thank-you Email Message |
 | **Admin Configuration** | Non-sensitive info only (schema version, timezone, display name). **No passwords.** |
 
 Running `initializeSpreadsheet` again is safe. It never deletes data.
@@ -84,6 +84,20 @@ Credentials live only in **Script Properties**. They are never stored in the she
 - The spreadsheet itself stays private. Its ID never appears in the frontend.
 
 **After you edit Code.gs later** (or paste a newer version from this repo): run `initializeSpreadsheet` again if the column headers changed, then **Deploy → Manage deployments** → pencil icon → *Version: New version* → **Deploy**. The `/exec` URL stays the same. (Saving alone does not update a live deployment.)
+
+## 5b. Email notifications (optional)
+
+Admins can get an e-mail for every new response.
+
+1. Paste the latest `apps-script/Code.gs` (and `appsscript.json` if the manifest is shown). The manifest now includes the `script.send_mail` scope.
+2. In the editor run **`initializeSpreadsheet`** once and approve the new permission (**"Send email as you"**). Saving the code does not ask for this permission.
+3. **Deploy → Manage deployments → ✏️ → New version → Deploy.**
+4. In the dashboard: **Settings → Email notifications** → turn it on → enter the recipient addresses (comma-separated, up to 10) → **Save** → **Send test email**.
+5. Set **Settings → Custom public link** to your live site URL so the e-mail's "View in dashboard" button links to `/admin/responses`.
+
+**Thank-you e-mail to respondents:** in **Settings → Thank-you email**, turn it on, edit the subject and message (`{name}` inserts the respondent's first name), **Save**, then **Send preview to me**. Every respondent then gets this e-mail automatically at the address they entered.
+
+E-mails are sent from the Google account that deployed the script. The daily limit is about 100 recipients for a free Gmail account and about 1,500 for a Google Workspace account. If sending fails (for example when the quota is used up), the response is still saved, so a submission never fails because of e-mail.
 
 ## 6. Configure the frontend
 

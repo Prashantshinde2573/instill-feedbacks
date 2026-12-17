@@ -102,6 +102,7 @@ const Utilities = {
   base64EncodeWebSafe: (v) => toBuf(v).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'),
   base64DecodeWebSafe: (s) => toSigned(Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64')),
   newBlob: (v) => ({ getBytes: () => toSigned(toBuf(v)), getDataAsString: () => toBuf(v).toString('utf8') }),
+  base64Decode: (s) => toSigned(Buffer.from(s, 'base64')),
   formatDate: (date, tz, fmt) => {
     const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
       .formatToParts(date).map((x) => [x.type, x.value]));
@@ -132,6 +133,17 @@ const context = vm.createContext({
     })
   },
   Utilities,
+  // E-mail is not really sent in development; messages are appended to .data/mail.log instead.
+  MailApp: {
+    getRemainingDailyQuota: () => 100,
+    sendEmail: (msg) => {
+      fs.appendFileSync(path.join(DATA_DIR, 'mail.log'), JSON.stringify({ at: new Date().toISOString(), to: msg.to, subject: msg.subject, body: msg.body }) + '\n');
+      // Preview of the last e-mail with inline images embedded, viewable in a browser.
+      let html = msg.htmlBody || '';
+      for (const [cid, blob] of Object.entries(msg.inlineImages || {})) html = html.split(`cid:${cid}`).join(`data:image/png;base64,${toBuf(blob.getBytes()).toString('base64')}`);
+      fs.writeFileSync(path.join(DATA_DIR, 'mail-last.html'), html);
+    }
+  },
   Session: { getScriptTimeZone: () => TZ },
   ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ setMimeType() { return this; }, getContent: () => s }) }
 });

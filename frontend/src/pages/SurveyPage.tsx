@@ -283,7 +283,7 @@ export default function SurveyPage() {
             </label>
             <label className="field">
               <span className="field-label">Country <span className="req">*</span></span>
-              <select className="input select-input" autoComplete="country-name" value={respondent.country} onChange={(e) => setField('country', e.target.value)}>
+              <select className={`input select-input ${respondent.country ? '' : 'is-placeholder'}`} autoComplete="country-name" value={respondent.country} onChange={(e) => setField('country', e.target.value)}>
                 <option value="" disabled>Select your country</option>
                 {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>

@@ -11,6 +11,11 @@ export interface Settings {
   description: string;
   status: 'active' | 'inactive';
   publicLink: string;
+  notifyEnabled: boolean;
+  notifyEmails: string;
+  thanksEnabled: boolean;
+  thanksSubject: string;
+  thanksMessage: string;
 }
 
 export interface Respondent { name: string; email: string; country: string }

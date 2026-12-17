@@ -39,15 +39,26 @@ var SETTING_KEYS = {
   title: 'Survey Title',
   description: 'Survey Description',
   status: 'Survey Status',
-  publicLink: 'Public Survey Link'
+  publicLink: 'Public Survey Link',
+  notifyEnabled: 'Email Notifications',
+  notifyEmails: 'Notification Emails',
+  thanksEnabled: 'Thank-you Email',
+  thanksSubject: 'Thank-you Email Subject',
+  thanksMessage: 'Thank-you Email Message'
 };
 
 var DEFAULT_SETTINGS = {
   title: 'Alight Pilot Experience Survey',
   description: 'Thank you for participating in the Instill pilot. We would like to understand your experience, the value you received, and opportunities to improve. Your candid feedback will help inform potential future use at Alight.',
   status: 'active',
-  publicLink: ''
+  publicLink: '',
+  notifyEnabled: 'false',
+  notifyEmails: '',
+  thanksEnabled: 'false',
+  thanksSubject: 'Thank you for your feedback on the Instill pilot',
+  thanksMessage: 'Hi {name},\n\nThank you for taking the time to complete the Alight Pilot Experience Survey. Your response has been recorded.\n\nYour candid feedback will help shape how Instill could support teams at Alight.\n\nWarm regards,\nThe Instill team'
 };
+var MAX_NOTIFY_RECIPIENTS = 10;
 
 /** Countries offered in the respondent's Country dropdown (identical list in the frontend). */
 var COUNTRIES = ["Afghanistan", "Albania", "Algeria", "American Samoa", "Andorra", "Angola", "Anguilla", "Antarctica", "Antigua and Barbuda", "Argentina", "Armenia", "Aruba", "Australia", "Austria", "Azerbaijan", "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bermuda", "Bhutan", "Bolivia", "Bonaire, Sint Eustatius and Saba", "Bosnia and Herzegovina", "Botswana", "Bouvet Island", "Brazil", "British Indian Ocean Territory", "Brunei", "Bulgaria", "Burkina Faso", "Burundi", "Cambodia", "Cameroon", "Canada", "Cape Verde", "Cayman Islands", "Central African Republic", "Chad", "Chile", "China", "Christmas Island", "Cocos (Keeling) Islands", "Colombia", "Comoros", "Congo (DRC)", "Congo (Republic)", "Cook Islands", "Costa Rica", "Croatia", "Cuba", "Curaçao", "Cyprus", "Czechia", "Côte d'Ivoire", "Denmark", "Djibouti", "Dominica", "Dominican Republic", "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia", "Falkland Islands (Malvinas)", "Faroe Islands", "Fiji", "Finland", "France", "French Guiana", "French Polynesia", "French Southern Territories", "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Gibraltar", "Greece", "Greenland", "Grenada", "Guadeloupe", "Guam", "Guatemala", "Guernsey", "Guinea", "Guinea-Bissau", "Guyana", "Haiti", "Heard Island and McDonald Islands", "Honduras", "Hong Kong", "Hungary", "Iceland", "India", "Indonesia", "Iran", "Iraq", "Ireland", "Isle of Man", "Israel", "Italy", "Jamaica", "Japan", "Jersey", "Jordan", "Kazakhstan", "Kenya", "Kiribati", "Kuwait", "Kyrgyzstan", "Laos", "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg", "Macao", "Madagascar", "Malawi", "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands", "Martinique", "Mauritania", "Mauritius", "Mayotte", "Mexico", "Micronesia", "Moldova", "Monaco", "Mongolia", "Montenegro", "Montserrat", "Morocco", "Mozambique", "Myanmar", "Namibia", "Nauru", "Nepal", "Netherlands", "New Caledonia", "New Zealand", "Nicaragua", "Niger", "Nigeria", "Niue", "Norfolk Island", "North Korea", "North Macedonia", "Northern Mariana Islands", "Norway", "Oman", "Pakistan", "Palau", "Palestine", "Panama", "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Pitcairn", "Poland", "Portugal", "Puerto Rico", "Qatar", "Romania", "Russia", "Rwanda", "Réunion", "Saint Barthélemy", "Saint Helena, Ascension and Tristan da Cunha", "Saint Kitts and Nevis", "Saint Lucia", "Saint Martin (French part)", "Saint Pierre and Miquelon", "Saint Vincent and the Grenadines", "Samoa", "San Marino", "Sao Tome and Principe", "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore", "Sint Maarten (Dutch part)", "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa", "South Georgia and the South Sandwich Islands", "South Korea", "South Sudan", "Spain", "Sri Lanka", "Sudan", "Suriname", "Svalbard and Jan Mayen", "Sweden", "Switzerland", "Syria", "Taiwan", "Tajikistan", "Tanzania", "Thailand", "Timor-Leste", "Togo", "Tokelau", "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey", "Turkmenistan", "Turks and Caicos Islands", "Tuvalu", "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States", "United States Minor Outlying Islands", "Uruguay", "Uzbekistan", "Vanuatu", "Vatican City", "Venezuela", "Vietnam", "Virgin Islands, British", "Virgin Islands, U.S.", "Wallis and Futuna", "Western Sahara", "Yemen", "Zambia", "Zimbabwe", "Åland Islands"];
@@ -144,7 +155,9 @@ var ADMIN_ROUTES = {
   'admin.performance': function (p) { return getFormPerformance(p); },
   'admin.settings.get': function () { return getSurveySettings(); },
   'admin.settings.update': function (p) { return updateSurveySettings(p); },
-  'admin.export': function (p) { return exportSurveyResponses(p); }
+  'admin.export': function (p) { return exportSurveyResponses(p); },
+  'admin.notify.test': function () { return sendTestNotification_(); },
+  'admin.thankyou.test': function (p, claims) { return sendThankYouPreview_(claims); }
 };
 
 function route_(req) {
@@ -420,7 +433,12 @@ function loadSettings_() {
     title: s.title,
     description: s.description,
     status: String(s.status).toLowerCase() === 'inactive' ? 'inactive' : 'active',
-    publicLink: s.publicLink || ''
+    publicLink: s.publicLink || '',
+    notifyEnabled: String(s.notifyEnabled).toLowerCase() === 'true',
+    notifyEmails: parseEmailList_(s.notifyEmails).join(', '),
+    thanksEnabled: String(s.thanksEnabled).toLowerCase() === 'true',
+    thanksSubject: s.thanksSubject,
+    thanksMessage: s.thanksMessage
   };
   cache.put('settings', JSON.stringify(out), 60);
   return out;
@@ -449,6 +467,29 @@ function updateSurveySettings(patch) {
   if ('status' in patch) {
     if (['active', 'inactive'].indexOf(patch.status) < 0) throw new ApiError('VALIDATION', 'Status must be active or inactive.');
     clean.status = patch.status;
+  }
+  if ('notifyEnabled' in patch) clean.notifyEnabled = patch.notifyEnabled ? 'true' : 'false';
+  if ('notifyEmails' in patch) {
+    var list = parseEmailList_(patch.notifyEmails);
+    var raw = String(patch.notifyEmails || '').split(/[\s,;]+/).filter(String);
+    if (raw.length !== list.length) throw new ApiError('VALIDATION', 'One or more notification email addresses are not valid.');
+    if (list.length > MAX_NOTIFY_RECIPIENTS) throw new ApiError('VALIDATION', 'Add at most ' + MAX_NOTIFY_RECIPIENTS + ' notification email addresses.');
+    clean.notifyEmails = list.join(', ');
+  }
+  if (clean.notifyEnabled === 'true' || (!('notifyEnabled' in clean) && loadSettings_().notifyEnabled)) {
+    var effective = 'notifyEmails' in clean ? clean.notifyEmails : loadSettings_().notifyEmails;
+    if (!effective) throw new ApiError('VALIDATION', 'Add at least one email address to receive notifications.');
+  }
+  if ('thanksEnabled' in patch) clean.thanksEnabled = patch.thanksEnabled ? 'true' : 'false';
+  if ('thanksSubject' in patch) {
+    var ts = String(patch.thanksSubject || '').replace(/[\r\n]+/g, ' ').trim();
+    if (!ts || ts.length > 150) throw new ApiError('VALIDATION', 'Thank-you email subject must be 1–150 characters.');
+    clean.thanksSubject = ts;
+  }
+  if ('thanksMessage' in patch) {
+    var tm = String(patch.thanksMessage || '').replace(/\r\n/g, '\n').trim();
+    if (!tm || tm.length > 3000) throw new ApiError('VALIDATION', 'Thank-you email message must be 1–3000 characters.');
+    clean.thanksMessage = tm;
   }
   if ('publicLink' in patch) {
     var l = String(patch.publicLink || '').trim();
@@ -560,10 +601,15 @@ function submitSurveyResponse(payload) {
     cache.put(dupKey, responseId, SESSION_TTL_SECONDS);
     cache.put('sub:' + sessionId, responseId, SESSION_TTL_SECONDS);
     invalidateDataCache_();
-    return { responseId: responseId, duplicate: false, submittedAt: now.toISOString() };
+    var result = { responseId: responseId, duplicate: false, submittedAt: now.toISOString() };
+    var notifyData = { id: responseId, date: row[1], time: row[2], durationSec: durationSec, respondent: respondent, answers: answers };
   } finally {
     lock.releaseLock();
   }
+  // Outside the lock: e-mail problems must never block or fail a submission.
+  notifyNewSubmission_(notifyData, settings);
+  sendThankYou_(notifyData.respondent, settings);
+  return result;
 }
 
 function validateRespondent_(r) {
@@ -1062,3 +1108,178 @@ function cellToString_(v) {
 
 function nowIso_() { return new Date().toISOString(); }
 function round1_(x) { return Math.round(x * 10) / 10; }
+
+
+// ───────────────────────────── E-mail notifications ─────────────────────────────
+
+function parseEmailList_(v) {
+  var seen = {};
+  return String(v || '').split(/[\s,;]+/).map(normEmail_).filter(function (e) {
+    if (!e || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || seen[e]) return false;
+    seen[e] = true;
+    return true;
+  });
+}
+
+function escHtml_(v) {
+  return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function dashboardUrl_(settings) {
+  var base = String(settings.publicLink || '').trim();
+  if (!/^https?:\/\//i.test(base)) return '';
+  return base.replace(/\/+$/, '') + '/admin/responses';
+}
+
+/** Sends the "new submission" e-mail to the configured recipients. Never throws. */
+function notifyNewSubmission_(r, settings) {
+  try {
+    if (!r || !settings.notifyEnabled) return { sent: false, reason: 'disabled' };
+    var to = parseEmailList_(settings.notifyEmails);
+    if (!to.length) return { sent: false, reason: 'no_recipients' };
+    if (MailApp.getRemainingDailyQuota() < to.length) {
+      console.warn('E-mail quota exhausted; notification for ' + r.id + ' not sent.');
+      return { sent: false, reason: 'quota' };
+    }
+    var q = function (id) { return QUESTIONS.filter(function (x) { return x.id === id; })[0]; };
+    var rows = [
+      ['Name', r.respondent.name], ['Email', r.respondent.email], ['Country', r.respondent.country],
+      ['Submitted', r.date + ' ' + r.time + ' (' + Session.getScriptTimeZone() + ')'],
+      ['Completion time', r.durationSec === '' || r.durationSec == null ? '—' : Math.round(r.durationSec / 60 * 10) / 10 + ' min'],
+      ['Response ID', r.id]
+    ];
+    var highlights = ['q9', 'q10', 'q11'].map(function (id) { return [q(id).text, r.answers[id] || '—']; });
+    var link = dashboardUrl_(settings);
+    var inner = emailHeading_('New response received', settings.title)
+      + emailRows_(rows)
+      + '<div style="height:20px;line-height:20px">&nbsp;</div>'
+      + '<p style="margin:0 0 10px;font:600 13px/1.4 ' + EMAIL_FONT + ';color:#a1a1a6;text-transform:uppercase;letter-spacing:.06em">Key answers</p>'
+      + highlights.map(function (x) {
+          return '<p style="margin:0 0 4px;font:14px/1.5 ' + EMAIL_FONT + ';color:#a1a1a6">' + escHtml_(x[0]) + '</p>'
+            + '<p style="margin:0 0 14px"><span style="display:inline-block;padding:5px 12px;border-radius:999px;background:#26262b;color:#ffffff;font:500 13px/1.3 ' + EMAIL_FONT + '">' + escHtml_(x[1]) + '</span></p>';
+        }).join('')
+      + (link ? emailButton_('View in dashboard', link) : '');
+    var html = emailLayout_(inner, 'New response from ' + r.respondent.name, 'You are receiving this because your address is listed under Settings → Email notifications in the survey dashboard.');
+    var text = 'New response received — ' + settings.title + '\n\n'
+      + rows.map(function (x) { return x[0] + ': ' + x[1]; }).join('\n') + '\n\nKey answers\n'
+      + highlights.map(function (x) { return '- ' + x[0] + ' ' + x[1]; }).join('\n') + (link ? '\n\nView in dashboard: ' + link : '');
+    MailApp.sendEmail({
+      to: to.join(','),
+      subject: 'New survey response: ' + r.respondent.name + ' (' + r.respondent.country + ')',
+      body: text,
+      htmlBody: html,
+      inlineImages: emailImages_(),
+      name: 'Instill Survey'
+    });
+    return { sent: true, recipients: to.length };
+  } catch (err) {
+    console.error('Notification e-mail failed: ' + (err && err.message || err));
+    return { sent: false, reason: 'error', message: String(err && err.message || err) };
+  }
+}
+
+/** Admin action: send a sample notification to the saved recipients. */
+function sendTestNotification_() {
+  var settings = loadSettings_();
+  var to = parseEmailList_(settings.notifyEmails);
+  if (!to.length) throw new ApiError('VALIDATION', 'Save at least one notification email address first.');
+  var sample = {
+    id: 'R-TEST', date: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
+    time: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'HH:mm:ss'), durationSec: 300,
+    respondent: { name: 'Test Respondent', email: 'test@example.com', country: 'India' },
+    answers: { q9: 'Probably yes', q10: 'Very likely', q11: 'Somewhat disappointed' }
+  };
+  var res = notifyNewSubmission_(sample, { title: settings.title + ' (test)', publicLink: settings.publicLink, notifyEnabled: true, notifyEmails: to.join(',') });
+  if (!res.sent) {
+    if (res.reason === 'quota') throw new ApiError('QUOTA', 'Today\'s e-mail quota is used up. Try again tomorrow.');
+    throw new ApiError('MAIL_FAILED', 'The test e-mail could not be sent' + (res.message ? ': ' + res.message : '.') + ' Make sure the script is authorized to send e-mail.');
+  }
+  return { sent: true, recipients: to };
+}
+
+// ───────────────────────────── Thank-you e-mail to the respondent ─────────────────────────────
+
+function renderThanks_(template, name) {
+  return String(template || '').replace(/\{name\}/gi, name);
+}
+
+/** Sends the thank-you e-mail to the respondent. Never throws. */
+function sendThankYou_(respondent, settings, force) {
+  try {
+    if (!respondent || (!settings.thanksEnabled && !force)) return { sent: false, reason: 'disabled' };
+    if (MailApp.getRemainingDailyQuota() < 1) {
+      console.warn('E-mail quota exhausted; thank-you e-mail not sent.');
+      return { sent: false, reason: 'quota' };
+    }
+    var firstName = String(respondent.name || '').split(' ')[0] || 'there';
+    var subject = renderThanks_(settings.thanksSubject, firstName);
+    var text = renderThanks_(settings.thanksMessage, firstName);
+    var paras = text.split(/\n{2,}/);
+    var inner = emailHeading_('Thank you for your feedback', settings.title)
+      + paras.map(function (para) { return '<p style="margin:0 0 16px;font:15px/1.65 ' + EMAIL_FONT + ';color:#e8e8ea">' + escHtml_(para).replace(/\n/g, '<br>') + '</p>'; }).join('');
+    var html = emailLayout_(inner, subject, 'You received this e-mail because you submitted the ' + escHtml_(settings.title) + '.');
+    MailApp.sendEmail({ to: respondent.email, subject: subject, body: text, htmlBody: html, inlineImages: emailImages_(), name: 'Instill' });
+    return { sent: true };
+  } catch (err) {
+    console.error('Thank-you e-mail failed: ' + (err && err.message || err));
+    return { sent: false, reason: 'error', message: String(err && err.message || err) };
+  }
+}
+
+/** Admin action: send a preview of the thank-you e-mail to the signed-in admin. */
+function sendThankYouPreview_(claims) {
+  var settings = loadSettings_();
+  var local = String(claims.sub).split('@')[0].split(/[._-]/)[0] || 'there';
+  var res = sendThankYou_({ name: local.charAt(0).toUpperCase() + local.slice(1), email: claims.sub }, settings, true);
+  if (!res.sent) {
+    if (res.reason === 'quota') throw new ApiError('QUOTA', 'Today\'s e-mail quota is used up. Try again tomorrow.');
+    throw new ApiError('MAIL_FAILED', 'The preview could not be sent' + (res.message ? ': ' + res.message : '.') + ' Make sure the script is authorized to send e-mail.');
+  }
+  return { sent: true, to: claims.sub };
+}
+
+// ───────────────────────────── E-mail template (Instill 3.0 dark theme) ─────────────────────────────
+// Table-based layout with inline styles and bgcolor attributes so it renders in Gmail, Outlook and Apple Mail.
+// The logo is attached as an inline image (cid:instillLogo) because most e-mail clients do not display SVG.
+
+var EMAIL_FONT = "'Inter Tight','Inter',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif";
+var INSTILL_LOGO_PNG_B64 = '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';
+
+function emailImages_() {
+  return { instillLogo: Utilities.newBlob(Utilities.base64Decode(INSTILL_LOGO_PNG_B64), 'image/png', 'instill.png') };
+}
+
+function emailHeading_(title, subtitle) {
+  return '<h1 style="margin:0 0 6px;font:600 24px/1.25 ' + EMAIL_FONT + ';color:#ffffff;letter-spacing:-.02em">' + escHtml_(title) + '</h1>'
+    + (subtitle ? '<p style="margin:0 0 24px;font:14px/1.5 ' + EMAIL_FONT + ';color:#a1a1a6">' + escHtml_(subtitle) + '</p>' : '');
+}
+
+function emailRows_(rows) {
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border:1px solid #2a2a2f;border-radius:14px;background:#0f0f11" bgcolor="#0f0f11">'
+    + rows.map(function (x, i) {
+        var bt = i ? 'border-top:1px solid #222226;' : '';
+        return '<tr><td style="' + bt + 'padding:12px 16px;font:14px/1.4 ' + EMAIL_FONT + ';color:#8a8a90;width:38%;vertical-align:top">' + escHtml_(x[0]) + '</td>'
+          + '<td style="' + bt + 'padding:12px 16px;font:500 14px/1.4 ' + EMAIL_FONT + ';color:#ffffff;vertical-align:top;word-break:break-word">' + escHtml_(x[1]) + '</td></tr>';
+      }).join('')
+    + '</table>';
+}
+
+function emailButton_(label, href) {
+  return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 4px"><tr>'
+    + '<td bgcolor="#ffffff" style="border-radius:8px;background:#ffffff">'
+    + '<a href="' + escHtml_(href) + '" style="display:inline-block;padding:12px 20px;font:600 14px/1 ' + EMAIL_FONT + ';color:#0b0b0c;text-decoration:none;border-radius:8px">' + escHtml_(label) + ' &rarr;</a>'
+    + '</td></tr></table>';
+}
+
+function emailLayout_(innerHtml, preheader, footerText) {
+  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"></head>'
+    + '<body style="margin:0;padding:0;background:#0b0b0c" bgcolor="#0b0b0c">'
+    + '<div style="display:none;max-height:0;overflow:hidden;opacity:0">' + escHtml_(preheader || '') + '</div>'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0b0b0c" style="background:#0b0b0c"><tr><td align="center" style="padding:32px 16px">'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">'
+    + '<tr><td style="padding:0 4px 20px"><img src="cid:instillLogo" width="72" height="45" alt="instill" style="display:block;border:0;width:72px;height:45px"></td></tr>'
+    + '<tr><td bgcolor="#141416" style="background:#141416;border:1px solid #26262b;border-radius:20px;padding:32px 28px">' + innerHtml + '</td></tr>'
+    + '<tr><td style="padding:20px 8px 0;font:12px/1.6 ' + EMAIL_FONT + ';color:#6e6e73">' + (footerText || '') + '<br>&copy; ' + new Date().getFullYear() + ' Instill</td></tr>'
+    + '</table></td></tr></table></body></html>';
+}
