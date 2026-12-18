@@ -38,14 +38,16 @@ export default function PerformancePage() {
       </div>
       {error && <ErrorState message={error} onRetry={reload} />}
 
-      <h2 className="section-title">At a glance</h2>
+      <Card>
+      <CardHeader title="At a glance" />
       <div className="stat-grid">
         <StatTile label="Views" value={formatNumber(data?.views)} loading={L} />
         <StatTile label="Starts" value={formatNumber(data?.starts)} loading={L} />
         <StatTile label="Submissions" value={formatNumber(data?.submissions)} loading={L} />
         <StatTile label="Completion rate" value={formatPct(data?.completionRate)} loading={L} />
-        <StatTile label="Time to complete" value={formatDuration(data?.avgDurationSec)} loading={L} hint={data?.medianDurationSec != null ? `Median ${formatDuration(data.medianDurationSec)}` : undefined} />
+        <StatTile label="Time to complete" value={formatDuration(data?.avgDurationSec)} loading={L} />
       </div>
+      </Card>
 
       {empty ? (
         <Card><EmptyState icon={<IconGauge size={22} />} title="No form activity in this view" body="Views are recorded when someone opens the public survey; starts when they answer their first question." /></Card>

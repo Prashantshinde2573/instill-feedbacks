@@ -137,11 +137,12 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
   );
 }
 
+/** Figma "How you showed up" tile: big number on top, label underneath, on a #1A1A1A tile inside a card. */
 export function StatTile({ label, value, hint, loading }: { label: string; value: ReactNode; hint?: ReactNode; loading?: boolean }) {
   return (
     <div className="stat-tile">
-      <span className="stat-label">{label}</span>
       {loading ? <Skeleton h={34} w={72} /> : <span className="stat-value">{value}</span>}
+      <span className="stat-label">{label}</span>
       {hint && <span className="stat-hint">{hint}</span>}
     </div>
   );

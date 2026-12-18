@@ -34,13 +34,16 @@ export default function OverviewPage() {
       <PageHeader title="Overview" actions={<DateRangeFilter value={range} onChange={setRange} />} />
       {error && <ErrorState message={error} onRetry={reload} />}
 
+      <Card>
+      <CardHeader title="At a glance" />
       <div className="stat-grid">
-        <StatTile label="Total views" value={formatNumber(t?.views)} loading={loading && !data} hint="Unique per session / 30 min" />
-        <StatTile label="Total starts" value={formatNumber(t?.starts)} loading={loading && !data} hint="Began answering" />
-        <StatTile label="Total submissions" value={formatNumber(t?.submissions)} loading={loading && !data} hint="Saved to Google Sheets" />
-        <StatTile label="Completion rate" value={formatPct(t?.completionRate)} loading={loading && !data} hint="Submissions ÷ starts" />
-        <StatTile label="Avg. completion time" value={formatDuration(t?.avgDurationSec)} loading={loading && !data} hint="First answer → submit" />
+        <StatTile label="Total views" value={formatNumber(t?.views)} loading={loading && !data} />
+        <StatTile label="Total starts" value={formatNumber(t?.starts)} loading={loading && !data} />
+        <StatTile label="Total submissions" value={formatNumber(t?.submissions)} loading={loading && !data} />
+        <StatTile label="Completion rate" value={formatPct(t?.completionRate)} loading={loading && !data} />
+        <StatTile label="Avg. completion time" value={formatDuration(t?.avgDurationSec)} loading={loading && !data} />
       </div>
+      </Card>
 
       {empty ? (
         <Card><EmptyState icon={<IconInbox size={22} />} title="No activity yet" body="Share the public survey link. Views, starts and submissions will appear here as soon as they are recorded in Google Sheets." /></Card>
