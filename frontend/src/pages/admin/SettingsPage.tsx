@@ -40,17 +40,6 @@ export default function SettingsPage() {
     }
   };
 
-  const [previewState, setPreviewState] = useState<{ status: 'idle' | 'sending' | 'sent' | 'error'; message?: string }>({ status: 'idle' });
-  const sendPreview = async () => {
-    setPreviewState({ status: 'sending' });
-    try {
-      const r = await request<{ to: string }>('admin.thankyou.test', {}, { fresh: true });
-      setPreviewState({ status: 'sent', message: `Preview sent to ${r.to}` });
-    } catch (e) {
-      setPreviewState({ status: 'error', message: (e as Error).message });
-    }
-  };
-
   const sendTest = async () => {
     setTestState({ status: 'sending' });
     try {
@@ -113,11 +102,11 @@ export default function SettingsPage() {
           </div>
           <div>
           <Card>
-            <CardHeader title="Respondent details" subtitle="Collected on the first step of the survey" />
+            <CardHeader title="Privacy" subtitle="The survey is anonymous" />
             <ul className="plain-list">
-              <li><IconCheck size={15} /> Full name — required</li>
-              <li><IconCheck size={15} /> Work email — required, one response per email address</li>
-              <li><IconCheck size={15} /> Country — required, chosen from a list</li>
+              <li><IconCheck size={15} /> No name, email or country is collected</li>
+              <li><IconCheck size={15} /> Responses are reported in aggregate</li>
+              <li><IconCheck size={15} /> One response per browser; double submissions are blocked</li>
             </ul>
           </Card>
 
@@ -139,31 +128,6 @@ export default function SettingsPage() {
               {dirty && <span className="muted small">Save your changes first.</span>}
               {testState.status === 'sent' && <span className="saved small"><IconCheck size={14} /> {testState.message}</span>}
               {testState.status === 'error' && <span className="small" style={{ color: 'var(--danger)' }}>{testState.message}</span>}
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader title="Thank-you email" subtitle="Sent automatically to each respondent after they submit" />
-            <Toggle
-              label="Send a thank-you email to respondents"
-              description={form.thanksEnabled ? 'On — every respondent gets this e-mail at the address they entered.' : 'Off — respondents are not e-mailed.'}
-              checked={form.thanksEnabled}
-              onChange={(v) => set('thanksEnabled', v)}
-            />
-            <label className="field" style={{ marginTop: 6 }}>
-              <span className="field-label">Subject</span>
-              <input className="input" maxLength={150} value={form.thanksSubject} onChange={(e) => set('thanksSubject', e.target.value)} />
-            </label>
-            <label className="field">
-              <span className="field-label">Message</span>
-              <textarea className="textarea" rows={8} maxLength={3000} value={form.thanksMessage} onChange={(e) => set('thanksMessage', e.target.value)} />
-              <span className="field-help">Write <code>{'{name}'}</code> to insert the respondent’s first name. Leave a blank line between paragraphs.</span>
-            </label>
-            <div className="test-row">
-              <Button size="sm" onClick={sendPreview} loading={previewState.status === 'sending'} disabled={dirty}>Send preview to me</Button>
-              {dirty && <span className="muted small">Save your changes first.</span>}
-              {previewState.status === 'sent' && <span className="saved small"><IconCheck size={14} /> {previewState.message}</span>}
-              {previewState.status === 'error' && <span className="small" style={{ color: 'var(--danger)' }}>{previewState.message}</span>}
             </div>
           </Card>
 

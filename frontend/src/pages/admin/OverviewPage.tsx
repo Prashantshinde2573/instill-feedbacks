@@ -5,7 +5,7 @@ import type { DateRange, Overview } from '../../lib/types';
 import { formatDate, formatDuration, formatNumber, formatPct, formatTime, hourLabel } from '../../lib/format';
 import { Card, CardHeader, Chip, EmptyState, ErrorState, PageHeader, Skeleton, StatTile } from '../../components/ui';
 import { ALL_TIME, DateRangeFilter } from '../../components/Filters';
-import { ColumnChart, DistributionHBars, FunnelTrend, ScoreRing } from '../../components/charts';
+import { ColumnChart, FunnelTrend, ScoreRing } from '../../components/charts';
 import { IconArrowRight, IconInbox, IconSpark } from '../../components/Icons';
 import { useRefreshKey } from './AdminLayout';
 
@@ -87,19 +87,10 @@ export default function OverviewPage() {
             </Card>
           </div>
 
-          <div className="grid-1-1">
-            <Card>
-              <CardHeader title="Response activity" subtitle="Submissions by hour of day (survey timezone)" />
-              {data ? <ColumnChart data={data.hourly} xKey="hour" yKey="submissions" xFormatter={(h) => hourLabel(Number(h))} valueLabel="Submissions" /> : <Skeleton h={220} />}
-            </Card>
-            <Card>
-              <CardHeader title="Respondents by country" subtitle="Share of submitted responses" />
-              {data && data.countries.length ? (
-                <DistributionHBars mode="count" data={data.countries.slice(0, 8).map((c) => ({ label: c.country, count: c.count, pct: c.pct }))} />
-              ) : data ? <EmptyState title="No responses yet" /> : <Skeleton h={160} />}
-              {data && data.countries.length > 8 && <p className="muted small note">Showing the top 8 of {data.countries.length} countries.</p>}
-            </Card>
-          </div>
+          <Card>
+            <CardHeader title="Response activity" subtitle="Submissions by hour of day (survey timezone)" />
+            {data ? <ColumnChart data={data.hourly} xKey="hour" yKey="submissions" xFormatter={(h) => hourLabel(Number(h))} valueLabel="Submissions" /> : <Skeleton h={220} />}
+          </Card>
 
           <div className="table-card">
             <div className="table-meta" style={{ justifyContent: 'space-between' }}>
@@ -109,12 +100,11 @@ export default function OverviewPage() {
             {data && data.recent.length ? (
               <div className="table-scroll">
                 <table className="table compact">
-                  <thead><tr><th>Respondent</th><th>Country</th><th>Submitted</th><th>Q1 · Review frequency</th><th>Q9 · Continue using</th><th>Q10 · Recommend</th><th>Time</th></tr></thead>
+                  <thead><tr><th>Respondent</th><th>Submitted</th><th>Q1 · Review frequency</th><th>Q9 · Continue using</th><th>Q10 · Recommend</th><th>Time</th></tr></thead>
                   <tbody>
                     {data.recent.map((r) => (
                       <tr key={r.id}>
-                        <td><span className="respondent">{r.name || '—'}</span><span className="muted small">{r.email}</span></td>
-                        <td className="nowrap">{r.country || '—'}</td>
+                        <td><span className="respondent">Anonymous</span><span className="muted small mono">{r.id}</span></td>
                         <td className="nowrap">{formatDate(r.date)}<span className="muted small">{formatTime(r.time)}</span></td>
                         <td><Chip>{r.answers.q1 as string}</Chip></td>
                         <td><Chip>{r.answers.q9 as string}</Chip></td>

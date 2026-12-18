@@ -1,20 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiCall, ApiError } from '../lib/api';
-import type { PublicConfig, Respondent } from '../lib/types';
-import { COUNTRIES } from '../survey/countries';
+import type { PublicConfig } from '../lib/types';
 import { deviceType, installAbandonTracking, markSubmitted, sessionId, startedAt, trackStart, trackView, uuid } from '../lib/tracking';
 import { EXCLUSIVE_OPTION, MAX_TEXT, PRIVACY_NOTE, QUESTION_BY_ID, QUESTIONS, STEPS, type Answers, type Question, type QuestionId } from '../survey/questions';
 import { Button, Logo, Spinner } from '../components/ui';
 import { IconAlert, IconArrowRight, IconCheck, IconChevronLeft, IconClock, IconLock, IconShield } from '../components/Icons';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const TOTAL_STEPS = STEPS.length + 1; // step 0 = respondent details, then the question steps
+const TOTAL_STEPS = STEPS.length;
 
 const STORE_ANSWERS = 'ia.answers';
 const STORE_STEP = 'ia.step';
 const STORE_SUBKEY = 'ia.subkey';
 const STORE_DONE = 'ia.submitted';
-const STORE_RESPONDENT = 'ia.respondent';
 
 type Phase = 'intro' | 'questions' | 'done' | 'already';
 
@@ -36,8 +33,6 @@ export default function SurveyPage() {
   const [step, setStep] = useState<number>(() => Math.min(readJSON(sessionStorage, STORE_STEP, 0), TOTAL_STEPS - 1));
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
   const [stepError, setStepError] = useState<string | null>(null);
-  const [respondent, setRespondent] = useState<Respondent>(() => readJSON(sessionStorage, STORE_RESPONDENT, { name: '', email: '', country: '' }));
-  const [alreadyMsg, setAlreadyMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const advanceTimer = useRef<number | null>(null);
@@ -60,26 +55,16 @@ export default function SurveyPage() {
   useEffect(() => installAbandonTracking(() => stepRef.current + 1, () => QUESTIONS.filter((q) => isAnswered(q, answersRef.current)).length), []);
   useEffect(() => { try { sessionStorage.setItem(STORE_ANSWERS, JSON.stringify(answers)); } catch { /* ignore */ } }, [answers]);
   useEffect(() => { try { sessionStorage.setItem(STORE_STEP, JSON.stringify(step)); } catch { /* ignore */ } }, [step]);
-  useEffect(() => { try { sessionStorage.setItem(STORE_RESPONDENT, JSON.stringify(respondent)); } catch { /* ignore */ } }, [respondent]);
   useEffect(() => { if (phase === 'questions') headingRef.current?.focus({ preventScroll: true }); }, [step, phase]);
   useEffect(() => () => { if (advanceTimer.current) clearTimeout(advanceTimer.current); }, []);
 
-  const isDetails = step === 0;
-  const stepQuestions = isDetails ? [] : STEPS[step - 1].map((id) => QUESTION_BY_ID[id]);
+  const stepQuestions = STEPS[step].map((id) => QUESTION_BY_ID[id]);
   const isLast = step === TOTAL_STEPS - 1;
   const answeredCount = QUESTIONS.filter((q) => isAnswered(q, answers)).length;
   const progress = phase === 'questions' ? Math.round(((step + (isLast ? 1 : 0)) / TOTAL_STEPS) * 100) : phase === 'intro' ? 0 : 100;
 
-  const validateDetails = (r: Respondent) => {
-    if (!r.name.trim()) return 'Please enter your name.';
-    if (!EMAIL_RE.test(r.email.trim())) return 'Please enter a valid email address.';
-    if (!COUNTRIES.includes(r.country)) return 'Please select your country.';
-    return null;
-  };
-
   const validateStep = (idx: number, a: Answers) => {
-    if (idx === 0) return validateDetails(respondent);
-    const missing = STEPS[idx - 1].map((id) => QUESTION_BY_ID[id]).filter((q) => q.required && !isAnswered(q, a));
+    const missing = STEPS[idx].map((id) => QUESTION_BY_ID[id]).filter((q) => q.required && !isAnswered(q, a));
     return missing.length ? `Please answer question ${missing.map((q) => q.number).join(', ')} to continue.` : null;
   };
 
@@ -107,7 +92,7 @@ export default function SurveyPage() {
     const wasAnswered = isAnswered(q, answers);
     setAnswer(q.id, option);
     // Gentle auto-advance on first answer only, so changing an answer never jumps away.
-    if (!wasAnswered && !isDetails && STEPS[step - 1].length === 1 && !isLast) {
+    if (!wasAnswered && STEPS[step].length === 1 && !isLast) {
       const from = step;
       advanceTimer.current = window.setTimeout(() => { if (stepRef.current === from) goTo(from + 1, 'fwd'); }, 320);
     }
@@ -141,7 +126,6 @@ export default function SurveyPage() {
         submissionKey: key,
         device: deviceType(),
         clientDurationSec: started ? Math.round((Date.now() - started) / 1000) : undefined,
-        respondent: { name: respondent.name.trim(), email: respondent.email.trim(), country: respondent.country },
         answers
       }, { retries: 3 });
       markSubmitted();
@@ -149,19 +133,11 @@ export default function SurveyPage() {
       sessionStorage.removeItem(STORE_ANSWERS);
       sessionStorage.removeItem(STORE_STEP);
       sessionStorage.removeItem(STORE_SUBKEY);
-      sessionStorage.removeItem(STORE_RESPONDENT);
       setPhase('done');
       window.scrollTo({ top: 0 });
     } catch (e) {
       const err = e as ApiError;
       if (err.code === 'SURVEY_INACTIVE') setConfig((c) => (c ? { ...c, status: 'inactive' } : c));
-      if (err.code === 'ALREADY_SUBMITTED') {
-        markSubmitted();
-        setAlreadyMsg(err.message);
-        setPhase('already');
-        window.scrollTo({ top: 0 });
-        return;
-      }
       setSubmitError(err.message || 'We could not submit your response. Please try again.');
     } finally {
       setSubmitting(false);
@@ -189,7 +165,7 @@ export default function SurveyPage() {
       <main className="survey-main">{children}</main>
       <footer className="survey-footer">
         <IconLock size={13} />
-        <span>Responses are kept confidential and reported in aggregate.</span>
+        <span>Responses are anonymous and reported in aggregate.</span>
       </footer>
     </div>
   );
@@ -227,7 +203,7 @@ export default function SurveyPage() {
         <p className="muted">
           {phase === 'done'
             ? 'Your response has been recorded. Your candid input will help shape how Instill could support teams at Alight.'
-            : alreadyMsg || 'A response has already been submitted from this browser. Thank you for taking part in the Instill pilot.'}
+            : 'A response has already been submitted from this browser. Thank you for taking part in the Instill pilot.'}
         </p>
         <a className="btn btn-secondary btn-md" href="https://instill.ai" target="_blank" rel="noreferrer"><span>Learn more about Instill</span></a>
       </div>
@@ -242,7 +218,7 @@ export default function SurveyPage() {
         <p className="intro-desc">{config.description}</p>
         <div className="intro-meta">
           <span><IconClock size={15} /> Estimated completion time: 5–6 minutes</span>
-          <span><IconShield size={15} /> Confidential</span>
+          <span><IconShield size={15} /> Anonymous</span>
           <span>14 questions · 3 optional</span>
         </div>
         <div className="privacy-note"><IconLock size={15} /><span>{PRIVACY_NOTE}</span></div>
@@ -254,12 +230,9 @@ export default function SurveyPage() {
   }
 
   const first = stepQuestions[0];
-  const counter = isDetails
-    ? 'Your details'
-    : stepQuestions.length > 1
+  const counter = stepQuestions.length > 1
       ? `Questions ${first.number}–${stepQuestions[stepQuestions.length - 1].number} of ${QUESTIONS.length}`
       : `Question ${first.number} of ${QUESTIONS.length}`;
-  const setField = (k: keyof Respondent, v: string) => { trackStart(); setStepError(null); setRespondent((r) => ({ ...r, [k]: v })); };
 
   return shell(
     <div className="survey-card">
@@ -268,28 +241,6 @@ export default function SurveyPage() {
           <span>{counter}</span>
           <span>{Math.round((step / TOTAL_STEPS) * 100)}% complete</span>
         </div>
-
-        {isDetails && (
-          <div className="details-step">
-            <h2 className="step-heading" tabIndex={-1} ref={headingRef}>Tell us about you</h2>
-            <p className="muted details-intro">All fields are required. Your details are only visible to the survey administrators.</p>
-            <label className="field">
-              <span className="field-label">Full name <span className="req">*</span></span>
-              <input className="input" autoComplete="name" value={respondent.name} maxLength={120} onChange={(e) => setField('name', e.target.value)} placeholder="Your full name" />
-            </label>
-            <label className="field">
-              <span className="field-label">Work email <span className="req">*</span></span>
-              <input className="input" type="email" autoComplete="email" value={respondent.email} maxLength={254} onChange={(e) => setField('email', e.target.value)} placeholder="name@company.com" />
-            </label>
-            <label className="field">
-              <span className="field-label">Country <span className="req">*</span></span>
-              <select className={`input select-input ${respondent.country ? '' : 'is-placeholder'}`} autoComplete="country-name" value={respondent.country} onChange={(e) => setField('country', e.target.value)}>
-                <option value="" disabled>Select your country</option>
-                {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </label>
-          </div>
-        )}
 
         {stepQuestions.length > 1 && (
           <>

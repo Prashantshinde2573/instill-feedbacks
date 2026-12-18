@@ -49,13 +49,8 @@ with sync_playwright() as p:
     check(f'responses count matches sheet ({total})', True)
     page.wait_for_selector('.responses-table tbody tr')
     check('table shows first page', page.locator('.responses-table tbody tr').count() == min(25, total))
-    check('respondent names shown', page.locator('.responses-table tbody .respondent').first.inner_text().strip() not in ('', '—'))
-    page.select_option('.toolbar select.filter-select', 'India')
-    page.wait_for_timeout(900)
-    cvals = page.locator('.responses-table tbody tr td:nth-child(3)').all_inner_texts()
-    check('country filter applied', len(cvals) > 0 and all(v.strip() == 'India' for v in cvals))
-    page.select_option('.toolbar select.filter-select', '')
-    page.wait_for_timeout(900)
+    check('respondents shown as Anonymous', page.locator('.responses-table tbody .respondent').first.inner_text().strip() == 'Anonymous')
+    check('no country filter', page.locator('.toolbar select.filter-select').count() == 0)
     page.screenshot(path=f'{SHOTS}/11-responses.png')
 
     # search
@@ -70,7 +65,7 @@ with sync_playwright() as p:
     page.locator('.filter-options').get_by_text('Several times a week', exact=True).click()
     page.get_by_role('button', name='Done').click()
     page.wait_for_timeout(900)
-    vals = page.locator('.responses-table tbody tr td:nth-child(6)').all_inner_texts()
+    vals = page.locator('.responses-table tbody tr td:nth-child(5)').all_inner_texts()
     check('Q1 filter applied', len(vals) > 0 and all(v.strip() == 'Several times a week' for v in vals))
     page.screenshot(path=f'{SHOTS}/12-responses-filtered.png')
     page.locator('.active-filters button').first.click()
@@ -79,10 +74,10 @@ with sync_playwright() as p:
     # sort ascending by time
     page.locator('th.col-time button').click()
     page.wait_for_timeout(900)
-    first_dates = page.locator('.responses-table tbody tr td:nth-child(4)').all_inner_texts()
+    first_dates = page.locator('.responses-table tbody tr td:nth-child(3)').all_inner_texts()
     page.locator('th.col-time button').click()
     page.wait_for_timeout(900)
-    desc_dates = page.locator('.responses-table tbody tr td:nth-child(4)').all_inner_texts()
+    desc_dates = page.locator('.responses-table tbody tr td:nth-child(3)').all_inner_texts()
     check('sorting toggles order', first_dates[0] != desc_dates[0])
 
     # detail drawer
@@ -100,8 +95,8 @@ with sync_playwright() as p:
     text = open(path, encoding='utf-8-sig').read()
     rows = list(csv.reader(io.StringIO(text)))
     check(f'CSV has header + {total} rows', len(rows) == total + 1)
-    check('CSV has Name/Email/Country', rows[0][1:4] == ['Name', 'Email', 'Country'])
-    check('CSV contains question text header', rows[0][8].startswith('Q1. How frequently'))
+    check('CSV has no personal columns', not any(h in rows[0] for h in ('Name', 'Email', 'Country')))
+    check('CSV contains question text header', rows[0][5].startswith('Q1. How frequently'))
     check('CSV neutralises formula text', any(c == "'=1+1 sneaky formula" for r in rows for c in r))
 
     # select + export selected
@@ -155,7 +150,7 @@ with sync_playwright() as p:
     ov = page.locator('.stat-tile .stat-value').all_inner_texts()
     check('overview totals match performance', ov[:3] == vals[:3])
     check('insights rendered', page.locator('.insights li').count() >= 4)
-    check('country breakdown rendered', 'India' in page.inner_text('body') and page.get_by_text('Respondents by country').count() == 1)
+    check('no country breakdown', page.get_by_text('Respondents by country').count() == 0)
     page.screenshot(path=f'{SHOTS}/19-overview.png', full_page=True)
 
     # Settings: deactivate survey -> public closed -> reactivate
@@ -198,29 +193,16 @@ with sync_playwright() as p:
     check('test e-mail sent', 'R-TEST' in open(MAIL).read())
     import urllib.request
     body = {'action': 'public.submit', 'payload': {'sessionId': 'mailtest-0001', 'submissionKey': 'mailtest-0001', 'device': 'desktop',
-            'respondent': {'name': 'Mail <Tester>', 'email': 'mail.tester@alight.test', 'country': 'India'},
             'answers': {'q1': 'Occasionally', 'q2': 'Slightly', 'q3': ['Other'], 'q4': 'No', 'q5': 'Slightly', 'q6': 'Unsure', 'q7': 'Neutral', 'q8': 'Neutral', 'q9': 'Probably yes', 'q10': 'Very likely', 'q11': 'Not disappointed'}}}
     r = json.load(urllib.request.urlopen(urllib.request.Request('http://localhost:8787', data=json.dumps(body).encode(), headers={'content-type': 'text/plain'})))
     log = [json.loads(l) for l in open(MAIL).read().splitlines()]
-    check('new submission triggers notification e-mail', r['ok'] and log[-1]['subject'] == 'New survey response: Mail <Tester> (India)' and log[-1]['to'] == 'ops@alight.test,lead@alight.test')
-
-    # Thank-you e-mail to respondent
-    page.reload(); page.wait_for_selector('text=Thank-you email')
-    page.get_by_role('switch', name='Send a thank-you email to respondents').click()
-    page.get_by_role('button', name='Save changes').click()
-    expect(page.get_by_text('Saved to Google Sheets')).to_be_visible(timeout=8000)
-    page.get_by_role('button', name='Send preview to me').click()
-    expect(page.get_by_text('Preview sent to admin@alight-pilot.test')).to_be_visible(timeout=8000)
-    body['payload'].update({'sessionId': 'mailtest-0002', 'submissionKey': 'mailtest-0002', 'respondent': {'name': 'Neha Kulkarni', 'email': 'neha.k@alight.test', 'country': 'India'}})
-    r = json.load(urllib.request.urlopen(urllib.request.Request('http://localhost:8787', data=json.dumps(body).encode(), headers={'content-type': 'text/plain'})))
-    log = [json.loads(l) for l in open(MAIL).read().splitlines()]
-    ty = [m for m in log if m['to'] == 'neha.k@alight.test']
-    check('thank-you e-mail sent to respondent with first name', r['ok'] and len(ty) == 1 and ty[0]['body'].startswith('Hi Neha,'))
-    check('admin also notified for that response', any(m['subject'] == 'New survey response: Neha Kulkarni (India)' for m in log))
+    check('new submission triggers notification e-mail', r['ok'] and log[-1]['subject'] == f"New survey response ({r['data']['responseId']})" and log[-1]['to'] == 'ops@alight.test,lead@alight.test')
+    check('notification has no personal details', 'Name:' not in log[-1]['body'] and 'Email:' not in log[-1]['body'] and 'Country:' not in log[-1]['body'])
+    check('no thank-you email section', page.get_by_text('Thank-you email').count() == 0)
 
     # Persistence after refresh
     page.goto(BASE + '/admin/responses')
-    expect(page.get_by_role('heading', name=f'Responses [{total + 2}]')).to_be_visible(timeout=8000)
+    expect(page.get_by_role('heading', name=f'Responses [{total + 1}]')).to_be_visible(timeout=8000)
     check('session persists across reload; data persists', True)
 
     # Logout

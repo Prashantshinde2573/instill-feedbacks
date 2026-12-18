@@ -21,8 +21,6 @@ check('public cannot send FORM_SUBMIT', call('public.track', {'type': 'FORM_SUBM
 check('unknown action rejected', call('admin.dropTables')['error']['code'] == 'UNAUTHORIZED' or call('nope')['error']['code'] == 'UNKNOWN_ACTION')
 check('invalid answer rejected', call('public.submit', {'sessionId': 'abcdefgh2', 'submissionKey': 'abcdefgh2', 'answers': {'q1': 'Hacked'}})['error']['code'] == 'VALIDATION')
 check('public.config exposes no secrets', set(call('public.config')['data'].keys()) == {'title', 'description', 'status'})
-ok_ans = {f'q{i}': None for i in range(1, 15)}
-check('submit without respondent details rejected', call('public.submit', {'sessionId': 'abcdefgh3', 'submissionKey': 'abcdefgh3', 'answers': {'q1': 'Occasionally', 'q2': 'Slightly', 'q3': ['Other'], 'q4': 'No', 'q5': 'Slightly', 'q6': 'Unsure', 'q7': 'Neutral', 'q8': 'Neutral', 'q9': 'Unsure', 'q10': 'Very likely', 'q11': 'Not disappointed'}, 'respondent': {'name': 'X', 'email': 'x@y.z', 'country': 'Narnia'}})['error']['message'] == 'Please select your country.')
 codes = [call('admin.login', {'email': 'admin@alight-pilot.test', 'password': 'nope'})['error']['code'] for _ in range(6)]
 check('lockout after 5 failed logins', codes[:5] == ['INVALID_CREDENTIALS'] * 5 and codes[5] == 'TOO_MANY_ATTEMPTS')
 check('logout revokes token', call('admin.logout', token=tok)['ok'] and call('admin.responses', token=tok)['error']['code'] == 'UNAUTHORIZED')

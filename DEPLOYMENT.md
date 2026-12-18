@@ -41,9 +41,9 @@ To use a different spreadsheet, create a blank Google Sheet and follow the same 
 
 | Tab | Purpose |
 |---|---|
-| **Survey Responses** | One row per submission: Response ID, Submission Date, Submission Time, Completion Duration (sec), Q1–Q14, Respondent Name, Respondent Email, Respondent Country |
+| **Survey Responses** | One row per submission: Response ID, Submission Date, Submission Time, Completion Duration (sec), Q1–Q14. Anonymous: no name, email or country is stored. |
 | **Analytics Events** | Event ID, Event Type (`FORM_VIEW`/`FORM_START`/`FORM_SUBMIT`/`FORM_ABANDON`), Timestamp (UTC ISO), Session ID, Device Type, Response ID, Additional Metadata |
-| **Survey Settings** | Survey Title, Survey Description, Survey Status, Public Survey Link, Email Notifications, Notification Emails, Thank-you Email, Thank-you Email Subject, Thank-you Email Message |
+| **Survey Settings** | Survey Title, Survey Description, Survey Status, Public Survey Link, Email Notifications, Notification Emails |
 | **Admin Configuration** | Non-sensitive info only (schema version, timezone, display name). **No passwords.** |
 
 Running `initializeSpreadsheet` again is safe. It never deletes data.
@@ -94,8 +94,6 @@ Admins can get an e-mail for every new response.
 3. **Deploy → Manage deployments → ✏️ → New version → Deploy.**
 4. In the dashboard: **Settings → Email notifications** → turn it on → enter the recipient addresses (comma-separated, up to 10) → **Save** → **Send test email**.
 5. Set **Settings → Custom public link** to your live site URL so the e-mail's "View in dashboard" button links to `/admin/responses`.
-
-**Thank-you e-mail to respondents:** in **Settings → Thank-you email**, turn it on, edit the subject and message (`{name}` inserts the respondent's first name), **Save**, then **Send preview to me**. Every respondent then gets this e-mail automatically at the address they entered.
 
 E-mails are sent from the Google account that deployed the script. The daily limit is about 100 recipients for a free Gmail account and about 1,500 for a Google Workspace account. If sending fails (for example when the quota is used up), the response is still saved, so a submission never fails because of e-mail.
 
@@ -180,12 +178,12 @@ After deploying, sign in → **Settings** → check the **Public survey link** (
 - Token storage: `sessionStorage` by default, `localStorage` only when "Keep me signed in" is ticked. Apps Script can't set cross-site cookies, so browser storage is the standard pattern here. React escapes all rendered text, and the app uses no `dangerouslySetInnerHTML`.
 - CORS: requests use `Content-Type: text/plain` (a "simple" request with no preflight), which Apps Script supports. Tokens travel in the POST body, never in URLs.
 - CSV export neutralises formula injection (`=`, `+`, `-`, `@` prefixes).
-- Respondent details: every respondent must give their full name, work email and country (from a fixed list) on the first step. These are visible only to the admin (dashboard + CSV).
+- Anonymous: the survey collects no name, email or country. Responses are shown as "Anonymous" with a Response ID in the dashboard and exports.
 
 ### Duplicate-submission prevention
-- **One response per email address** (case-insensitive), checked on the server under a lock. A second submission with the same email gets the message "already submitted".
 - Each form session also sends an idempotency key, so retries or double-clicks return the original Response ID instead of creating a new row.
 - After a successful submit, the browser shows "already responded" on return visits.
+- The survey is anonymous, so someone using a different browser or a private window can respond again. That is inherent to anonymous surveys.
 
 ### Performance and quotas
 - Each submission is one batched `setValues` per tab, guarded by `LockService` so concurrent writes never overwrite each other.

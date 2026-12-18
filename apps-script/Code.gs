@@ -27,10 +27,8 @@ var SHEET_NAMES = {
 
 var RESPONSE_HEADERS = [
   'Response ID', 'Submission Date', 'Submission Time', 'Completion Duration (sec)',
-  'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'Q9', 'Q10', 'Q11', 'Q12', 'Q13', 'Q14',
-  'Respondent Name', 'Respondent Email', 'Respondent Country'
+  'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'Q9', 'Q10', 'Q11', 'Q12', 'Q13', 'Q14'
 ];
-var COL = { NAME: 18, EMAIL: 19, COUNTRY: 20 }; // 0-based positions in RESPONSE_HEADERS
 var EVENT_HEADERS = ['Event ID', 'Event Type', 'Timestamp', 'Session ID', 'Device Type', 'Response ID', 'Additional Metadata'];
 var SETTINGS_HEADERS = ['Setting Key', 'Setting Value', 'Last Updated'];
 var ADMIN_HEADERS = ['Config Key', 'Config Value', 'Last Updated'];
@@ -41,10 +39,7 @@ var SETTING_KEYS = {
   status: 'Survey Status',
   publicLink: 'Public Survey Link',
   notifyEnabled: 'Email Notifications',
-  notifyEmails: 'Notification Emails',
-  thanksEnabled: 'Thank-you Email',
-  thanksSubject: 'Thank-you Email Subject',
-  thanksMessage: 'Thank-you Email Message'
+  notifyEmails: 'Notification Emails'
 };
 
 var DEFAULT_SETTINGS = {
@@ -53,15 +48,9 @@ var DEFAULT_SETTINGS = {
   status: 'active',
   publicLink: '',
   notifyEnabled: 'false',
-  notifyEmails: '',
-  thanksEnabled: 'false',
-  thanksSubject: 'Thank you for your feedback on the Instill pilot',
-  thanksMessage: 'Hi {name},\n\nThank you for taking the time to complete the Alight Pilot Experience Survey. Your response has been recorded.\n\nYour candid feedback will help shape how Instill could support teams at Alight.\n\nWarm regards,\nThe Instill team'
+  notifyEmails: ''
 };
 var MAX_NOTIFY_RECIPIENTS = 10;
-
-/** Countries offered in the respondent's Country dropdown (identical list in the frontend). */
-var COUNTRIES = ["Afghanistan", "Albania", "Algeria", "American Samoa", "Andorra", "Angola", "Anguilla", "Antarctica", "Antigua and Barbuda", "Argentina", "Armenia", "Aruba", "Australia", "Austria", "Azerbaijan", "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bermuda", "Bhutan", "Bolivia", "Bonaire, Sint Eustatius and Saba", "Bosnia and Herzegovina", "Botswana", "Bouvet Island", "Brazil", "British Indian Ocean Territory", "Brunei", "Bulgaria", "Burkina Faso", "Burundi", "Cambodia", "Cameroon", "Canada", "Cape Verde", "Cayman Islands", "Central African Republic", "Chad", "Chile", "China", "Christmas Island", "Cocos (Keeling) Islands", "Colombia", "Comoros", "Congo (DRC)", "Congo (Republic)", "Cook Islands", "Costa Rica", "Croatia", "Cuba", "Curaçao", "Cyprus", "Czechia", "Côte d'Ivoire", "Denmark", "Djibouti", "Dominica", "Dominican Republic", "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia", "Falkland Islands (Malvinas)", "Faroe Islands", "Fiji", "Finland", "France", "French Guiana", "French Polynesia", "French Southern Territories", "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Gibraltar", "Greece", "Greenland", "Grenada", "Guadeloupe", "Guam", "Guatemala", "Guernsey", "Guinea", "Guinea-Bissau", "Guyana", "Haiti", "Heard Island and McDonald Islands", "Honduras", "Hong Kong", "Hungary", "Iceland", "India", "Indonesia", "Iran", "Iraq", "Ireland", "Isle of Man", "Israel", "Italy", "Jamaica", "Japan", "Jersey", "Jordan", "Kazakhstan", "Kenya", "Kiribati", "Kuwait", "Kyrgyzstan", "Laos", "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg", "Macao", "Madagascar", "Malawi", "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands", "Martinique", "Mauritania", "Mauritius", "Mayotte", "Mexico", "Micronesia", "Moldova", "Monaco", "Mongolia", "Montenegro", "Montserrat", "Morocco", "Mozambique", "Myanmar", "Namibia", "Nauru", "Nepal", "Netherlands", "New Caledonia", "New Zealand", "Nicaragua", "Niger", "Nigeria", "Niue", "Norfolk Island", "North Korea", "North Macedonia", "Northern Mariana Islands", "Norway", "Oman", "Pakistan", "Palau", "Palestine", "Panama", "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Pitcairn", "Poland", "Portugal", "Puerto Rico", "Qatar", "Romania", "Russia", "Rwanda", "Réunion", "Saint Barthélemy", "Saint Helena, Ascension and Tristan da Cunha", "Saint Kitts and Nevis", "Saint Lucia", "Saint Martin (French part)", "Saint Pierre and Miquelon", "Saint Vincent and the Grenadines", "Samoa", "San Marino", "Sao Tome and Principe", "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore", "Sint Maarten (Dutch part)", "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa", "South Georgia and the South Sandwich Islands", "South Korea", "South Sudan", "Spain", "Sri Lanka", "Sudan", "Suriname", "Svalbard and Jan Mayen", "Sweden", "Switzerland", "Syria", "Taiwan", "Tajikistan", "Tanzania", "Thailand", "Timor-Leste", "Togo", "Tokelau", "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey", "Turkmenistan", "Turks and Caicos Islands", "Tuvalu", "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States", "United States Minor Outlying Islands", "Uruguay", "Uzbekistan", "Vanuatu", "Vatican City", "Venezuela", "Vietnam", "Virgin Islands, British", "Virgin Islands, U.S.", "Wallis and Futuna", "Western Sahara", "Yemen", "Zambia", "Zimbabwe", "Åland Islands"];
 
 var EVENT_TYPES = { VIEW: 'FORM_VIEW', START: 'FORM_START', SUBMIT: 'FORM_SUBMIT', ABANDON: 'FORM_ABANDON' };
 var PUBLIC_EVENT_TYPES = ['FORM_VIEW', 'FORM_START', 'FORM_ABANDON']; // FORM_SUBMIT is written by the server only
@@ -156,8 +145,7 @@ var ADMIN_ROUTES = {
   'admin.settings.get': function () { return getSurveySettings(); },
   'admin.settings.update': function (p) { return updateSurveySettings(p); },
   'admin.export': function (p) { return exportSurveyResponses(p); },
-  'admin.notify.test': function () { return sendTestNotification_(); },
-  'admin.thankyou.test': function (p, claims) { return sendThankYouPreview_(claims); }
+  'admin.notify.test': function () { return sendTestNotification_(); }
 };
 
 function route_(req) {
@@ -435,10 +423,7 @@ function loadSettings_() {
     status: String(s.status).toLowerCase() === 'inactive' ? 'inactive' : 'active',
     publicLink: s.publicLink || '',
     notifyEnabled: String(s.notifyEnabled).toLowerCase() === 'true',
-    notifyEmails: parseEmailList_(s.notifyEmails).join(', '),
-    thanksEnabled: String(s.thanksEnabled).toLowerCase() === 'true',
-    thanksSubject: s.thanksSubject,
-    thanksMessage: s.thanksMessage
+    notifyEmails: parseEmailList_(s.notifyEmails).join(', ')
   };
   cache.put('settings', JSON.stringify(out), 60);
   return out;
@@ -480,17 +465,6 @@ function updateSurveySettings(patch) {
     var effective = 'notifyEmails' in clean ? clean.notifyEmails : loadSettings_().notifyEmails;
     if (!effective) throw new ApiError('VALIDATION', 'Add at least one email address to receive notifications.');
   }
-  if ('thanksEnabled' in patch) clean.thanksEnabled = patch.thanksEnabled ? 'true' : 'false';
-  if ('thanksSubject' in patch) {
-    var ts = String(patch.thanksSubject || '').replace(/[\r\n]+/g, ' ').trim();
-    if (!ts || ts.length > 150) throw new ApiError('VALIDATION', 'Thank-you email subject must be 1–150 characters.');
-    clean.thanksSubject = ts;
-  }
-  if ('thanksMessage' in patch) {
-    var tm = String(patch.thanksMessage || '').replace(/\r\n/g, '\n').trim();
-    if (!tm || tm.length > 3000) throw new ApiError('VALIDATION', 'Thank-you email message must be 1–3000 characters.');
-    clean.thanksMessage = tm;
-  }
   if ('publicLink' in patch) {
     var l = String(patch.publicLink || '').trim();
     if (l && !/^https?:\/\/[^\s]+$/i.test(l)) throw new ApiError('VALIDATION', 'Public survey link must be an http(s) URL.');
@@ -526,7 +500,7 @@ function updateSurveySettings(patch) {
 // ───────────────────────────── Public: submission ─────────────────────────────
 
 /**
- * payload: { sessionId, submissionKey, answers: {q1..q14}, respondent: {name, email, country}, device, clientDurationSec }
+ * payload: { sessionId, submissionKey, answers: {q1..q14}, device, clientDurationSec } — anonymous: no personal details
  */
 function submitSurveyResponse(payload) {
   payload = payload || {};
@@ -538,7 +512,6 @@ function submitSurveyResponse(payload) {
   var device = DEVICE_TYPES.indexOf(payload.device) >= 0 ? payload.device : 'unknown';
   var answers = validateAnswers_(payload.answers || {});
 
-  var respondent = validateRespondent_(payload.respondent || {});
 
   var cache = CacheService.getScriptCache();
   var dupKey = 'subkey:' + submissionKey;
@@ -551,17 +524,7 @@ function submitSurveyResponse(payload) {
     prior = cache.get(dupKey);
     if (prior) return { responseId: prior, duplicate: true };
 
-    // One response per email address.
     var respSheet = getSheet_(SHEET_NAMES.RESPONSES);
-    var lastRow = respSheet.getLastRow();
-    if (lastRow >= 2) {
-      var emails = respSheet.getRange(2, COL.EMAIL + 1, lastRow - 1, 1).getValues();
-      for (var i = 0; i < emails.length; i++) {
-        if (normEmail_(cellToString_(emails[i][0])) === respondent.email) {
-          throw new ApiError('ALREADY_SUBMITTED', 'A response has already been submitted with this email address. Thank you for taking part!');
-        }
-      }
-    }
 
     var now = new Date();
     var tz = Session.getScriptTimeZone();
@@ -589,7 +552,6 @@ function submitSurveyResponse(payload) {
       var v = answers[q.id];
       row.push(q.type === 'multi' ? JSON.stringify(v || []) : safeCell_(v || ''));
     });
-    row.push(safeCell_(respondent.name), safeCell_(respondent.email), safeCell_(respondent.country));
 
     appendRows_(respSheet, [row]);
     appendRows_(getSheet_(SHEET_NAMES.EVENTS), [[
@@ -602,26 +564,13 @@ function submitSurveyResponse(payload) {
     cache.put('sub:' + sessionId, responseId, SESSION_TTL_SECONDS);
     invalidateDataCache_();
     var result = { responseId: responseId, duplicate: false, submittedAt: now.toISOString() };
-    var notifyData = { id: responseId, date: row[1], time: row[2], durationSec: durationSec, respondent: respondent, answers: answers };
+    var notifyData = { id: responseId, date: row[1], time: row[2], durationSec: durationSec, answers: answers };
   } finally {
     lock.releaseLock();
   }
   // Outside the lock: e-mail problems must never block or fail a submission.
   notifyNewSubmission_(notifyData, settings);
-  sendThankYou_(notifyData.respondent, settings);
   return result;
-}
-
-function validateRespondent_(r) {
-  var name = String(r.name || '').replace(/\s+/g, ' ').trim();
-  var email = normEmail_(r.email);
-  var country = String(r.country || '').trim();
-  if (!name) throw new ApiError('VALIDATION', 'Please enter your name.');
-  if (name.length > 120) throw new ApiError('VALIDATION', 'Name must be under 120 characters.');
-  if (!email) throw new ApiError('VALIDATION', 'Please enter your email address.');
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ApiError('VALIDATION', 'Please enter a valid email address.');
-  if (COUNTRIES.indexOf(country) < 0) throw new ApiError('VALIDATION', 'Please select your country.');
-  return { name: name, email: email, country: country };
 }
 
 function validateAnswers_(a) {
@@ -764,10 +713,7 @@ function loadResponses_() {
           time: time,
           submittedAt: date + 'T' + time,
           durationSec: dur === '' || !isFinite(Number(dur)) ? null : Number(dur),
-          answers: answers,
-          name: cellToString_(r[COL.NAME]),
-          email: cellToString_(r[COL.EMAIL]),
-          country: cellToString_(r[COL.COUNTRY])
+          answers: answers
         };
       });
   });
@@ -810,13 +756,13 @@ function applyResponseFilters_(rows, q) {
     for (var qid in filters) {
       var wanted = filters[qid];
       if (!Array.isArray(wanted) || !wanted.length) continue;
-      var v = qid === 'country' ? r.country : r.answers[qid];
+      var v = r.answers[qid];
       if (Array.isArray(v)) {
         if (!v.some(function (x) { return wanted.indexOf(x) >= 0; })) return false;
       } else if (wanted.indexOf(v) < 0) return false;
     }
     if (search) {
-      var hay = [r.id, r.date, r.name, r.email, r.country];
+      var hay = [r.id, r.date];
       QUESTIONS.forEach(function (qq) { var v = r.answers[qq.id]; hay.push(Array.isArray(v) ? v.join(' ') : v); });
       if (hay.join(' \u0001 ').toLowerCase().indexOf(search) < 0) return false;
     }
@@ -828,7 +774,6 @@ function publicRow_(r) {
   return {
     id: r.id, date: r.date, time: r.time, submittedAt: r.submittedAt, durationSec: r.durationSec,
     status: 'Completed',
-    name: r.name, email: r.email, country: r.country,
     answers: r.answers
   };
 }
@@ -841,8 +786,7 @@ function getSurveyResponses(query) {
   var dir = query.sortDir === 'asc' ? 1 : -1;
   rows = rows.slice().sort(function (a, b) {
     var x, y;
-    if (key === 'name' || key === 'email' || key === 'country') { x = String(a[key] || '').toLowerCase(); y = String(b[key] || '').toLowerCase(); }
-    else if (key === 'durationSec') { x = a.durationSec == null ? -1 : a.durationSec; y = b.durationSec == null ? -1 : b.durationSec; }
+    if (key === 'durationSec') { x = a.durationSec == null ? -1 : a.durationSec; y = b.durationSec == null ? -1 : b.durationSec; }
     else if (/^q\d+$/.test(key)) { x = [].concat(a.answers[key] || '').join(', ').toLowerCase(); y = [].concat(b.answers[key] || '').join(', ').toLowerCase(); }
     else { x = a.submittedAt; y = b.submittedAt; }
     if (x < y) return -1 * dir;
@@ -853,15 +797,12 @@ function getSurveyResponses(query) {
   var total = rows.length;
   var pages = Math.max(1, Math.ceil(total / pageSize));
   var page = Math.max(1, Math.min(pages, Number(query.page) || 1));
-  var countries = {};
-  loadResponses_().forEach(function (r) { if (r.country) countries[r.country] = true; });
   return {
     total: total,
     totalAll: loadResponses_().length,
     page: page,
     pageSize: pageSize,
     pages: pages,
-    countries: Object.keys(countries).sort(),
     rows: rows.slice((page - 1) * pageSize, page * pageSize).map(function (r) { return publicRow_(r); })
   };
 }
@@ -889,11 +830,11 @@ function exportSurveyResponses(query) {
     rows = rows.filter(function (r) { return set[r.id]; });
   }
   rows = rows.slice().sort(function (a, b) { return a.submittedAt < b.submittedAt ? 1 : -1; });
-  var header = ['Response ID', 'Name', 'Email', 'Country', 'Submission Date', 'Submission Time', 'Completion Duration (sec)', 'Status']
+  var header = ['Response ID', 'Submission Date', 'Submission Time', 'Completion Duration (sec)', 'Status']
     .concat(QUESTIONS.map(function (q, i) { return 'Q' + (i + 1) + '. ' + q.text; }));
   var lines = [header];
   rows.forEach(function (r) {
-    var line = [r.id, r.name, r.email, r.country, r.date, r.time, r.durationSec == null ? '' : r.durationSec, 'Completed'];
+    var line = [r.id, r.date, r.time, r.durationSec == null ? '' : r.durationSec, 'Completed'];
     QUESTIONS.forEach(function (q) { var v = r.answers[q.id]; line.push(Array.isArray(v) ? v.join('; ') : v); });
     lines.push(line);
   });
@@ -1025,12 +966,6 @@ function getOverview_(query) {
   query = query || {};
   var perf = getFormPerformance({ from: query.from, to: query.to });
   var rows = applyResponseFilters_(loadResponses_(), { from: query.from, to: query.to });
-  var countryCounts = {};
-  rows.forEach(function (r) { var c = r.country || 'Not provided'; countryCounts[c] = (countryCounts[c] || 0) + 1; });
-  var countries = Object.keys(countryCounts).map(function (c) {
-    return { country: c, count: countryCounts[c], pct: rows.length ? round1_(countryCounts[c] / rows.length * 100) : 0 };
-  }).sort(function (a, b) { return b.count - a.count || (a.country < b.country ? -1 : 1); });
-
   var hours = [];
   for (var h = 0; h < 24; h++) hours.push({ hour: h, submissions: 0 });
   rows.forEach(function (r) { var hh = Number(String(r.time).slice(0, 2)); if (hours[hh]) hours[hh].submissions++; });
@@ -1074,7 +1009,6 @@ function getOverview_(query) {
     series: perf.series,
     hourly: hours,
     satisfaction: satisfaction,
-    countries: countries,
     insights: insights,
     recent: rows.slice().sort(function (a, b) { return a.submittedAt < b.submittedAt ? 1 : -1; }).slice(0, 6)
       .map(function (r) { return publicRow_(r); }),
@@ -1112,6 +1046,16 @@ function round1_(x) { return Math.round(x * 10) / 10; }
 
 // ───────────────────────────── E-mail notifications ─────────────────────────────
 
+/**
+ * Run once from the Apps Script editor to grant the "Send email as you" permission.
+ * Logs how many e-mails can still be sent today.
+ */
+function authorizeEmail() {
+  var q = MailApp.getRemainingDailyQuota();
+  console.log('E-mail permission granted. E-mails you can still send today: ' + q);
+  return q;
+}
+
 function parseEmailList_(v) {
   var seen = {};
   return String(v || '').split(/[\s,;]+/).map(normEmail_).filter(function (e) {
@@ -1143,7 +1087,6 @@ function notifyNewSubmission_(r, settings) {
     }
     var q = function (id) { return QUESTIONS.filter(function (x) { return x.id === id; })[0]; };
     var rows = [
-      ['Name', r.respondent.name], ['Email', r.respondent.email], ['Country', r.respondent.country],
       ['Submitted', r.date + ' ' + r.time + ' (' + Session.getScriptTimeZone() + ')'],
       ['Completion time', r.durationSec === '' || r.durationSec == null ? '—' : Math.round(r.durationSec / 60 * 10) / 10 + ' min'],
       ['Response ID', r.id]
@@ -1159,13 +1102,13 @@ function notifyNewSubmission_(r, settings) {
             + '<p style="margin:0 0 14px"><span style="display:inline-block;padding:5px 12px;border-radius:999px;background:#26262b;color:#ffffff;font:500 13px/1.3 ' + EMAIL_FONT + '">' + escHtml_(x[1]) + '</span></p>';
         }).join('')
       + (link ? emailButton_('View in dashboard', link) : '');
-    var html = emailLayout_(inner, 'New response from ' + r.respondent.name, 'You are receiving this because your address is listed under Settings → Email notifications in the survey dashboard.');
+    var html = emailLayout_(inner, 'New response ' + r.id, 'You are receiving this because your address is listed under Settings → Email notifications in the survey dashboard.');
     var text = 'New response received — ' + settings.title + '\n\n'
       + rows.map(function (x) { return x[0] + ': ' + x[1]; }).join('\n') + '\n\nKey answers\n'
       + highlights.map(function (x) { return '- ' + x[0] + ' ' + x[1]; }).join('\n') + (link ? '\n\nView in dashboard: ' + link : '');
     MailApp.sendEmail({
       to: to.join(','),
-      subject: 'New survey response: ' + r.respondent.name + ' (' + r.respondent.country + ')',
+      subject: 'New survey response (' + r.id + ')',
       body: text,
       htmlBody: html,
       inlineImages: emailImages_(),
@@ -1186,7 +1129,6 @@ function sendTestNotification_() {
   var sample = {
     id: 'R-TEST', date: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
     time: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'HH:mm:ss'), durationSec: 300,
-    respondent: { name: 'Test Respondent', email: 'test@example.com', country: 'India' },
     answers: { q9: 'Probably yes', q10: 'Very likely', q11: 'Somewhat disappointed' }
   };
   var res = notifyNewSubmission_(sample, { title: settings.title + ' (test)', publicLink: settings.publicLink, notifyEnabled: true, notifyEmails: to.join(',') });
@@ -1195,47 +1137,6 @@ function sendTestNotification_() {
     throw new ApiError('MAIL_FAILED', 'The test e-mail could not be sent' + (res.message ? ': ' + res.message : '.') + ' Make sure the script is authorized to send e-mail.');
   }
   return { sent: true, recipients: to };
-}
-
-// ───────────────────────────── Thank-you e-mail to the respondent ─────────────────────────────
-
-function renderThanks_(template, name) {
-  return String(template || '').replace(/\{name\}/gi, name);
-}
-
-/** Sends the thank-you e-mail to the respondent. Never throws. */
-function sendThankYou_(respondent, settings, force) {
-  try {
-    if (!respondent || (!settings.thanksEnabled && !force)) return { sent: false, reason: 'disabled' };
-    if (MailApp.getRemainingDailyQuota() < 1) {
-      console.warn('E-mail quota exhausted; thank-you e-mail not sent.');
-      return { sent: false, reason: 'quota' };
-    }
-    var firstName = String(respondent.name || '').split(' ')[0] || 'there';
-    var subject = renderThanks_(settings.thanksSubject, firstName);
-    var text = renderThanks_(settings.thanksMessage, firstName);
-    var paras = text.split(/\n{2,}/);
-    var inner = emailHeading_('Thank you for your feedback', settings.title)
-      + paras.map(function (para) { return '<p style="margin:0 0 16px;font:15px/1.65 ' + EMAIL_FONT + ';color:#e8e8ea">' + escHtml_(para).replace(/\n/g, '<br>') + '</p>'; }).join('');
-    var html = emailLayout_(inner, subject, 'You received this e-mail because you submitted the ' + escHtml_(settings.title) + '.');
-    MailApp.sendEmail({ to: respondent.email, subject: subject, body: text, htmlBody: html, inlineImages: emailImages_(), name: 'Instill' });
-    return { sent: true };
-  } catch (err) {
-    console.error('Thank-you e-mail failed: ' + (err && err.message || err));
-    return { sent: false, reason: 'error', message: String(err && err.message || err) };
-  }
-}
-
-/** Admin action: send a preview of the thank-you e-mail to the signed-in admin. */
-function sendThankYouPreview_(claims) {
-  var settings = loadSettings_();
-  var local = String(claims.sub).split('@')[0].split(/[._-]/)[0] || 'there';
-  var res = sendThankYou_({ name: local.charAt(0).toUpperCase() + local.slice(1), email: claims.sub }, settings, true);
-  if (!res.sent) {
-    if (res.reason === 'quota') throw new ApiError('QUOTA', 'Today\'s e-mail quota is used up. Try again tomorrow.');
-    throw new ApiError('MAIL_FAILED', 'The preview could not be sent' + (res.message ? ': ' + res.message : '.') + ' Make sure the script is authorized to send e-mail.');
-  }
-  return { sent: true, to: claims.sub };
 }
 
 // ───────────────────────────── E-mail template (Instill 3.0 dark theme) ─────────────────────────────

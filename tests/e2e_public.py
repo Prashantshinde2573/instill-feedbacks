@@ -39,19 +39,6 @@ with sync_playwright() as p:
 
     page.get_by_role('button', name='Start survey').click()
     check('no FORM_START before answering', not any(r[1] == 'FORM_START' for r in rows('Analytics Events')))
-    # Details step validation
-    page.get_by_role('button', name='Next').click()
-    check('details: name required', 'Please enter your name' in page.get_by_role('alert').inner_text())
-    page.get_by_label('Full name').fill('Asha Rao')
-    page.get_by_label('Work email').fill('not-an-email')
-    page.get_by_role('button', name='Next').click()
-    check('details: email validated', 'valid email' in page.get_by_role('alert').inner_text())
-    page.get_by_label('Work email').fill('asha.rao@alight.test')
-    page.get_by_role('button', name='Next').click()
-    check('details: country required', 'select your country' in page.get_by_role('alert').inner_text())
-    page.get_by_label('Country').select_option('India')
-    page.screenshot(path=f'{SHOTS}/01b-details-desktop.png')
-    page.get_by_role('button', name='Next').click()
     # Validation: Next without answer on Q1
     page.get_by_role('button', name='Next').click()
     check('required validation message', page.get_by_role('alert').inner_text().strip().startswith('Please answer question 1'))
@@ -101,7 +88,6 @@ with sync_playwright() as p:
     check('back to Q2 preserves answer', page.locator('.option.selected .option-text').all_inner_texts() == [EXPECTED[1]['options'][1]])
     for _ in range(10):
         page.get_by_role('button', name='Next').click()
-    check('details preserved', True)
     check('text answers preserved', page.locator('textarea').nth(0).input_value().startswith('We started rotating'))
 
     # Double-click submit -> one row only
@@ -115,32 +101,13 @@ with sync_playwright() as p:
     check('Q3 stored as JSON array', json.loads(r[6]) == ['Meeting effectiveness', 'Awareness of team strengths'])
     check('formula text stored literally', r[16] == '=1+1 sneaky formula')
     check('duration recorded', r[3].isdigit() and int(r[3]) >= 1)
-    check('name/email/country stored', r[18:21] == ['Asha Rao', 'asha.rao@alight.test', 'India'])
+    check('anonymous: no personal columns stored', len(r) == 18 or all(c == '' for c in r[18:]))
     check('one FORM_SUBMIT event', sum(e[1] == 'FORM_SUBMIT' for e in rows('Analytics Events')) == 1)
 
     page.reload()
     expect(page.get_by_role('heading', name='You’ve already responded')).to_be_visible()
     check('revisit shows already-responded', True)
 
-    # Same email from a different browser is rejected
-    ctx2 = b.new_context(viewport={'width': 1366, 'height': 900})
-    p2 = ctx2.new_page()
-    p2.goto(BASE + '/')
-    p2.get_by_role('button', name='Start survey').click()
-    p2.get_by_label('Full name').fill('Asha Again')
-    p2.get_by_label('Work email').fill('ASHA.RAO@alight.test')
-    p2.get_by_label('Country').select_option('India')
-    p2.get_by_role('button', name='Next').click()
-    for i, q in enumerate(EXPECTED[:11]):
-        if q['type'] == 'multi':
-            p2.get_by_text('Other', exact=True).click(); p2.get_by_role('button', name='Next').click()
-        else:
-            p2.get_by_text(q['options'][0], exact=True).click(); p2.wait_for_timeout(420)
-    p2.get_by_role('button', name='Submit feedback').click()
-    expect(p2.get_by_role('heading', name='You’ve already responded')).to_be_visible(timeout=10000)
-    check('duplicate email rejected (case-insensitive)', 'already been submitted with this email' in p2.inner_text('body'))
-    check('still exactly one row', len(rows('Survey Responses')) == 1)
-    ctx2.close()
     check('no page errors', not errors)
     if errors: print(errors)
     b.close()
