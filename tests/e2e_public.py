@@ -64,7 +64,10 @@ with sync_playwright() as p:
             page.get_by_role('button', name='Next').click()
         else:
             page.get_by_text(q['options'][1], exact=True).click()
-            page.wait_for_timeout(450)  # auto-advance on first answer
+            page.wait_for_timeout(450)
+            if i == 0:
+                check('no auto-advance after choosing an option', q['text'] in page.locator('fieldset legend').first.inner_text())
+            page.get_by_role('button', name='Next').click()
         if i == 0:
             page.wait_for_timeout(300)
             check('FORM_START recorded on first answer', sum(r[1] == 'FORM_START' for r in rows('Analytics Events')) == 1)

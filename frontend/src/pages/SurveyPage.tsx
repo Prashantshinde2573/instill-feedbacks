@@ -35,7 +35,6 @@ export default function SurveyPage() {
   const [stepError, setStepError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const advanceTimer = useRef<number | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const stepRef = useRef(step);
   const answersRef = useRef(answers);
@@ -56,7 +55,6 @@ export default function SurveyPage() {
   useEffect(() => { try { sessionStorage.setItem(STORE_ANSWERS, JSON.stringify(answers)); } catch { /* ignore */ } }, [answers]);
   useEffect(() => { try { sessionStorage.setItem(STORE_STEP, JSON.stringify(step)); } catch { /* ignore */ } }, [step]);
   useEffect(() => { if (phase === 'questions') headingRef.current?.focus({ preventScroll: true }); }, [step, phase]);
-  useEffect(() => () => { if (advanceTimer.current) clearTimeout(advanceTimer.current); }, []);
 
   const stepQuestions = STEPS[step].map((id) => QUESTION_BY_ID[id]);
   const isLast = step === TOTAL_STEPS - 1;
@@ -69,7 +67,6 @@ export default function SurveyPage() {
   };
 
   const goTo = (idx: number, direction: 'fwd' | 'back') => {
-    if (advanceTimer.current) { clearTimeout(advanceTimer.current); advanceTimer.current = null; }
     setDir(direction);
     setStepError(null);
     setStep(idx);
@@ -88,15 +85,8 @@ export default function SurveyPage() {
     setAnswers((prev) => ({ ...prev, [id]: value }));
   };
 
-  const chooseSingle = (q: Question, option: string) => {
-    const wasAnswered = isAnswered(q, answers);
-    setAnswer(q.id, option);
-    // Gentle auto-advance on first answer only, so changing an answer never jumps away.
-    if (!wasAnswered && STEPS[step].length === 1 && !isLast) {
-      const from = step;
-      advanceTimer.current = window.setTimeout(() => { if (stepRef.current === from) goTo(from + 1, 'fwd'); }, 320);
-    }
-  };
+  // No auto-advance: every step (single or multiple choice) moves on only when Next is pressed.
+  const chooseSingle = (q: Question, option: string) => setAnswer(q.id, option);
 
   const toggleMulti = (q: Question, option: string) => {
     const cur = (answers[q.id] as string[] | undefined) || [];
